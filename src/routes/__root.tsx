@@ -1,5 +1,6 @@
 import type { ErrorComponentProps } from "@tanstack/react-router"
 import { createRootRoute, HeadContent, Link, Outlet, Scripts } from "@tanstack/react-router"
+import { SpeedInsights } from "@vercel/speed-insights/react"
 import { useMemo } from "react"
 import { I18nextProvider, useTranslation } from "react-i18next"
 import Footer from "#/components/Footer"
@@ -108,6 +109,7 @@ function RootHtml() {
 					<Footer />
 					<ToastContainer />
 				</ConvexProvider>
+				<SpeedInsights />
 				<Scripts />
 			</body>
 		</html>
