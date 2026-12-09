@@ -3,7 +3,7 @@ import { useQuery } from "convex/react"
 import { PlusCircle, Scissors } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { DashSkeleton } from "#/components/ui/DashSkeleton"
-import { Skeleton } from "#/components/ui/Skeleton"
+import { Skeleton, SkeletonRows } from "#/components/ui/Skeleton"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { useOwnerShop } from "#/hooks/useOwnerShop"
@@ -33,9 +33,6 @@ function BusinessDashboard() {
 		shop ? { barbershopId: shop._id, paginationOpts: { cursor: null, numItems: 3 } } : "skip",
 	)
 	const reviews = reviewsResult?.page
-
-	const completionRate =
-		stats && stats.totalCount > 0 ? Math.round((stats.completedCount / stats.totalCount) * 100) : 0
 
 	if (!user || isLoading)
 		return (
@@ -112,9 +109,7 @@ function BusinessDashboard() {
 				</div>
 				{todayAppts === undefined ? (
 					<div className="space-y-2">
-						{[0, 1, 2].map((i) => (
-							<Skeleton key={i} className="h-12 w-full rounded-lg" />
-						))}
+						<SkeletonRows count={3} className="h-12 w-full rounded-lg" />
 					</div>
 				) : todayAppts.length === 0 ? (
 					<p className="subtle-sm py-4">{t("business.noToday")}</p>
@@ -157,12 +152,12 @@ function BusinessDashboard() {
 						<div>
 							<div className="flex justify-between muted-xs mb-2">
 								<span>{t("business.stats.completionRate")}</span>
-								<span className="font-medium text-(--text-muted)">{completionRate}%</span>
+								<span className="font-medium text-(--text-muted)">{stats.completionRate}%</span>
 							</div>
 							<div className="h-1.5 rounded-full bg-(--bg-input) overflow-hidden">
 								<div
 									className="h-full rounded-full bg-(--gold) transition-all"
-									style={{ width: `${completionRate}%` }}
+									style={{ width: `${stats.completionRate}%` }}
 								/>
 							</div>
 						</div>
@@ -212,7 +207,7 @@ function BusinessDashboard() {
 					<p className="subtle-sm">{t("business.noReviewsYet")}</p>
 				) : (
 					<div className="space-y-3">
-						{reviews.slice(0, 3).map((r: Doc<"reviews">) => (
+						{reviews.map((r: Doc<"reviews">) => (
 							<div key={r._id} className="border-b border-(--border) pb-3 last:border-0 last:pb-0">
 								<div className="flex items-center gap-2 mb-1">
 									<span className="text-sm font-medium text-(--gold)">{r.rating.toFixed(1)}</span>

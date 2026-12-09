@@ -35,7 +35,7 @@ export function timeToMinutes(time: string): number {
 	return (h ?? 0) * 60 + (m ?? 0)
 }
 
-const DAY_NAMES = [
+export const WEEK_DAYS = [
 	"monday",
 	"tuesday",
 	"wednesday",
@@ -45,16 +45,21 @@ const DAY_NAMES = [
 	"sunday",
 ] as const
 
-type DayName = (typeof DAY_NAMES)[number]
+export type WeekDay = (typeof WEEK_DAYS)[number]
 
 /** Weekday name ("monday".."sunday") for a YYYY-MM-DD date, parsed as local time. */
-export function weekdayOf(dateStr: string): DayName {
+export function weekdayOf(dateStr: string): WeekDay {
 	const [y, m, d] = dateStr.split("-").map(Number)
-	return DAY_NAMES[new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).getDay()] ?? "monday"
+	const day = new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1).getDay()
+	return WEEK_DAYS[(day + 6) % 7] ?? "monday"
 }
 
 function toTime(minutes: number): string {
 	return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
+}
+
+export function addMinutes(time: string, minutes: number): string {
+	return toTime(timeToMinutes(time) + minutes)
 }
 
 /** Whether two `HH:mm`-based appointment windows overlap (half-open intervals). */

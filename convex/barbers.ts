@@ -3,11 +3,17 @@ import { type MutationCtx, mutation, query } from "./_generated/server"
 import { requireOwner, requireUser } from "./lib/auth"
 import { definedPatch, workingHoursValidator } from "./validators"
 
-async function findUserByEmail(ctx: MutationCtx, email: string) {
-	return ctx.db
+async function resolveAccountUser(ctx: MutationCtx, email?: string) {
+	const normalized = email?.trim()
+	if (!normalized) return
+
+	const user = await ctx.db
 		.query("users")
-		.withIndex("by_email", (q) => q.eq("email", email.trim().toLowerCase()))
+		.withIndex("by_email", (q) => q.eq("email", normalized.toLowerCase()))
 		.first()
+	if (!user) throw new ConvexError("No account found with that email")
+	if (user.role === "customer") await ctx.db.patch(user._id, { role: "barber" })
+	return user
 }
 
 export const getById = query({
@@ -52,10 +58,7 @@ export const create = mutation({
 		await requireOwner(ctx, args.barbershopId)
 
 		const { specializations, accountEmail, ...rest } = args
-		const email = accountEmail?.trim()
-		const user = email ? await findUserByEmail(ctx, email) : undefined
-		if (email && !user) throw new ConvexError("No account found with that email")
-		if (user?.role === "customer") await ctx.db.patch(user._id, { role: "barber" })
+		const user = await resolveAccountUser(ctx, accountEmail)
 
 		return ctx.db.insert("barbers", {
 			...rest,
@@ -84,10 +87,7 @@ export const update = mutation({
 		await requireOwner(ctx, barber.barbershopId)
 
 		const { id, accountEmail, ...fields } = args
-		const email = accountEmail?.trim()
-		const user = email ? await findUserByEmail(ctx, email) : undefined
-		if (email && !user) throw new ConvexError("No account found with that email")
-		if (user?.role === "customer") await ctx.db.patch(user._id, { role: "barber" })
+		const user = await resolveAccountUser(ctx, accountEmail)
 
 		return ctx.db.patch(id, definedPatch({ ...fields, userId: user?._id }))
 	},

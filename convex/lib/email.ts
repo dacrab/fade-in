@@ -1,14 +1,9 @@
 import { Resend } from "resend"
 
 const DEFAULT_FROM = "FadeIn <noreply@fadein.app>"
-
-function getResend(): Resend | null {
-	const key = process.env.RESEND_API_KEY
-	return key ? new Resend(key) : null
-}
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 export async function sendEmail(to: string, subject: string, html: string) {
-	const resend = getResend()
 	if (!resend) return
 	const { error } = await resend.emails.send({
 		from: process.env.RESEND_FROM ?? DEFAULT_FROM,

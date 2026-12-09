@@ -51,9 +51,6 @@ const DEFAULT_DAY = {
 	closed: false,
 }
 
-// Build the week explicitly (no Object.fromEntries + cast) so the compiler
-// checks that every day key is present. Days missing from legacy DB rows
-// fall back to DEFAULT_DAY.
 function hoursFor(wh: Doc<"barbershops">["workingHours"]): WorkingHoursForm {
 	const day = (d: WeekDay) => ({ ...(wh?.[d] ?? DEFAULT_DAY) })
 	return {
@@ -154,38 +151,26 @@ function BusinessProfile() {
 			return
 		}
 		setSaving(true)
-		const socialLinks = {
-			instagram: form.instagram || undefined,
-			facebook: form.facebook || undefined,
-			website: form.website || undefined,
+		const payload = {
+			name: form.name,
+			description: form.description || undefined,
+			phone: form.phone || undefined,
+			address: form.address,
+			city: form.city,
+			lat: coord(form.lat),
+			lng: coord(form.lng),
+			socialLinks: {
+				instagram: form.instagram || undefined,
+				facebook: form.facebook || undefined,
+				website: form.website || undefined,
+			},
+			workingHours: hours,
 		}
 		const result = await withToast(
 			() =>
 				shop
-					? updateShop({
-							id: shop._id,
-							name: form.name,
-							description: form.description || undefined,
-							phone: form.phone || undefined,
-							address: form.address,
-							city: form.city,
-							lat: coord(form.lat),
-							lng: coord(form.lng),
-							socialLinks,
-							workingHours: hours,
-						})
-					: createShop({
-							name: form.name,
-							slug: slugify(form.name),
-							description: form.description || undefined,
-							phone: form.phone || undefined,
-							address: form.address,
-							city: form.city,
-							lat: coord(form.lat),
-							lng: coord(form.lng),
-							socialLinks,
-							workingHours: hours,
-						}),
+					? updateShop({ id: shop._id, ...payload })
+					: createShop({ slug: slugify(form.name), ...payload }),
 			shop ? t("business.profile.saved") : t("business.profile.created"),
 			t("errors.shopFailed"),
 		)

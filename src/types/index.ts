@@ -1,7 +1,7 @@
 import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel"
+import type { WeekDay } from "../../convex/lib/slots"
 
-/** Convex document IDs: base32-encoded, URL-safe, 22 (legacy) or 32 (current) chars. */
-const ID_RE = /^(?:[a-z0-9]{22}|[a-z0-9]{32})$/
+const ID_RE = /^[a-z0-9]{32}$/
 
 /**
  * Validate an untrusted string (e.g. a route param) as a Convex document ID.
@@ -9,7 +9,6 @@ const ID_RE = /^(?:[a-z0-9]{22}|[a-z0-9]{32})$/
  * `v.id()` validator remains the authoritative check.
  */
 export function parseId<T extends TableNames>(id: string): Id<T> | null {
-	// Single justified cast: the regex above has verified the ID shape.
 	return ID_RE.test(id) ? (id as Id<T>) : null
 }
 
@@ -26,24 +25,8 @@ export function isOwnerOrAdmin(user: { role?: UserRole } | null | undefined): bo
 
 export const PAGE_SIZE = 50
 
-export type WeekDay =
-	| "monday"
-	| "tuesday"
-	| "wednesday"
-	| "thursday"
-	| "friday"
-	| "saturday"
-	| "sunday"
-
-export const WEEK_DAYS: WeekDay[] = [
-	"monday",
-	"tuesday",
-	"wednesday",
-	"thursday",
-	"friday",
-	"saturday",
-	"sunday",
-]
+export { WEEK_DAYS } from "../../convex/lib/slots"
+export type { WeekDay }
 
 /** Editable form shape for one week of opening hours. */
 export type WorkingHoursForm = Record<WeekDay, { open: string; close: string; closed: boolean }>
@@ -55,10 +38,6 @@ export type Appointment = Doc<"appointments">
 export type Review = Doc<"reviews">
 
 export type AppointmentStatus = Appointment["status"]
-
-export function isAppointmentStatus(s: string): s is AppointmentStatus {
-	return s === "pending" || s === "confirmed" || s === "completed" || s === "cancelled"
-}
 
 export const STATUS_BADGE: Record<AppointmentStatus, string> = {
 	pending: "badge-gold",

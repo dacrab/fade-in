@@ -32,8 +32,10 @@ export const features = tableFeatures({
 	paginatedRowModel: createPaginatedRowModel(),
 })
 
+export type TableFeatures = typeof features
+
 interface DataTableProps<TData extends RowData & { _id: string }> {
-	columns: ColumnDef<typeof features, TData>[]
+	columns: ColumnDef<TableFeatures, TData>[]
 	data: TData[]
 	loading?: boolean
 	loadingRows?: number

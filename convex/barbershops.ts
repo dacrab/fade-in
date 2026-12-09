@@ -2,7 +2,6 @@ import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { getCurrentUser, requireAdmin, requireOwner, requireUser } from "./lib/auth"
-import { currentMonthKey } from "./lib/shopStats"
 import { slugify } from "./lib/slug"
 import {
 	assertValidWorkingHours,
@@ -58,8 +57,6 @@ export const list = query({
 			return ctx.db.query("barbershops").withIndex("by_active", (q) => q.eq("isActive", true))
 		}
 
-		// Rating is now part of the index range for the non-search paths, so no
-		// post-index filter is needed. The search index still filters separately.
 		return getBaseQuery().paginate(args.paginationOpts)
 	},
 })
@@ -125,9 +122,7 @@ export const create = mutation({
 		const slug = slugify(args.slug)
 		if (!slug) throw new ConvexError("Invalid shop slug")
 
-		// Check-then-insert runs inside a single mutation: Convex executes it
-		// atomically and retries on concurrent writes, so a duplicate slug cannot
-		// slip through. (Convex has no native unique constraints / onConflict.)
+		// The check and insert are atomic; Convex retries on write conflicts.
 		const existing = await ctx.db
 			.query("barbershops")
 			.withIndex("by_slug", (q) => q.eq("slug", slug))
@@ -148,17 +143,6 @@ export const create = mutation({
 		if (user.role === "customer") {
 			await ctx.db.patch(userId, { role: "owner" })
 		}
-		await ctx.db.insert("shopStats", {
-			barbershopId: shopId,
-			totalRevenue: 0,
-			monthRevenue: 0,
-			completedCount: 0,
-			totalCount: 0,
-			pendingCount: 0,
-			cancelledCount: 0,
-			monthKey: currentMonthKey(),
-			backfilledAt: Date.now(),
-		})
 		return shopId
 	},
 })

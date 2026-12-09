@@ -22,9 +22,11 @@ import { Skeleton } from "#/components/ui/Skeleton"
 import { StarRating } from "#/components/ui/StarRating"
 import { withToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
+import { todayIso } from "#/lib/format"
 import type { Barber, Barbershop, Review, Service, WeekDay } from "#/types"
 import { PAGE_SIZE, WEEK_DAYS } from "#/types"
 import { api } from "../../../convex/_generated/api"
+import { weekdayOf } from "../../../convex/lib/slots"
 
 export const Route = createFileRoute("/barbershops/$slug")({
 	loader: async ({ params }) => {
@@ -81,16 +83,6 @@ const QRCodeSVG = lazy(() =>
 	import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
 )
 
-const DAY_INDEX: Record<number, WeekDay> = {
-	0: "sunday",
-	1: "monday",
-	2: "tuesday",
-	3: "wednesday",
-	4: "thursday",
-	5: "friday",
-	6: "saturday",
-}
-
 function ShopProfilePage() {
 	const data = Route.useLoaderData()
 	const shop = usePreloadedQuery(data.shop)
@@ -140,7 +132,7 @@ function ShopProfileContent({
 	const [bookingOpen, setBookingOpen] = useState(false)
 	const [showQr, setShowQr] = useState(false)
 	const [bookingUrl, setBookingUrl] = useState("")
-	const today = DAY_INDEX[new Date().getDay()]
+	const today = weekdayOf(todayIso())
 
 	useEffect(() => {
 		// Computed after mount: window.location is unavailable during SSR.

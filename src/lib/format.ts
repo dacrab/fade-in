@@ -2,51 +2,33 @@ export type DateLocale = "en" | "el"
 
 const INTL_LOCALES: Record<DateLocale, string> = { en: "en-IE", el: "el-GR" }
 
-const PRICE_FORMATTERS: Record<DateLocale, Intl.NumberFormat> = {
-	en: new Intl.NumberFormat(INTL_LOCALES.en, { style: "currency", currency: "EUR" }),
-	el: new Intl.NumberFormat(INTL_LOCALES.el, { style: "currency", currency: "EUR" }),
+function forLocale<T>(create: (locale: string) => T): Record<DateLocale, T> {
+	return { en: create(INTL_LOCALES.en), el: create(INTL_LOCALES.el) }
 }
 
-const WEEKDAY_FORMATTERS: Record<DateLocale, Intl.DateTimeFormat> = {
-	en: new Intl.DateTimeFormat(INTL_LOCALES.en, { weekday: "long" }),
-	el: new Intl.DateTimeFormat(INTL_LOCALES.el, { weekday: "long" }),
-}
+const PRICE_FORMATTERS = forLocale(
+	(locale) => new Intl.NumberFormat(locale, { style: "currency", currency: "EUR" }),
+)
 
-const LONG_DATE_FORMATTERS: Record<DateLocale, Intl.DateTimeFormat> = {
-	en: new Intl.DateTimeFormat(INTL_LOCALES.en, {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	}),
-	el: new Intl.DateTimeFormat(INTL_LOCALES.el, {
-		day: "numeric",
-		month: "long",
-		year: "numeric",
-	}),
-}
+const WEEKDAY_FORMATTERS = forLocale(
+	(locale) => new Intl.DateTimeFormat(locale, { weekday: "long" }),
+)
 
-const SHORT_DATE_FORMATTERS: Record<DateLocale, Intl.DateTimeFormat> = {
-	en: new Intl.DateTimeFormat(INTL_LOCALES.en, {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	}),
-	el: new Intl.DateTimeFormat(INTL_LOCALES.el, {
-		day: "numeric",
-		month: "short",
-		year: "numeric",
-	}),
-}
+const LONG_DATE_FORMATTERS = forLocale(
+	(locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", year: "numeric" }),
+)
 
-const RELATIVE_FORMATTERS: Record<DateLocale, Intl.RelativeTimeFormat> = {
-	en: new Intl.RelativeTimeFormat(INTL_LOCALES.en, { numeric: "auto" }),
-	el: new Intl.RelativeTimeFormat(INTL_LOCALES.el, { numeric: "auto" }),
-}
+const SHORT_DATE_FORMATTERS = forLocale(
+	(locale) => new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" }),
+)
 
-const MONTH_YEAR_FORMATTERS: Record<DateLocale, Intl.DateTimeFormat> = {
-	en: new Intl.DateTimeFormat(INTL_LOCALES.en, { month: "long", year: "numeric" }),
-	el: new Intl.DateTimeFormat(INTL_LOCALES.el, { month: "long", year: "numeric" }),
-}
+const RELATIVE_FORMATTERS = forLocale(
+	(locale) => new Intl.RelativeTimeFormat(locale, { numeric: "auto" }),
+)
+
+const MONTH_YEAR_FORMATTERS = forLocale(
+	(locale) => new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }),
+)
 
 export function formatPrice(cents: number, locale: DateLocale = "en"): string {
 	if (!Number.isFinite(cents)) return "—"

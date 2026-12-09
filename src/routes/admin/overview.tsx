@@ -42,7 +42,7 @@ function RecentShopsCard({ shops }: { shops: Doc<"barbershops">[] | undefined })
 				<p className="empty-text">{t("admin.shops.noShops")}</p>
 			) : (
 				<div className="space-y-2">
-					{shops.slice(0, 5).map((shop) => (
+					{shops.map((shop) => (
 						<RecentShopRow key={shop._id} shop={shop} />
 					))}
 				</div>

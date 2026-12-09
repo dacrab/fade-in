@@ -3,6 +3,7 @@ import { useMutation, usePaginatedQuery } from "convex/react"
 import { Send } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { SkeletonRows } from "#/components/ui/Skeleton"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
@@ -121,16 +122,7 @@ function BusinessReviews() {
 								</div>
 							))}
 						</div>
-						{(status === "CanLoadMore" || status === "LoadingMore") && (
-							<button
-								type="button"
-								onClick={() => loadMore(PAGE_SIZE)}
-								disabled={status === "LoadingMore"}
-								className="btn btn-secondary btn-sm mx-auto mt-4"
-							>
-								{status === "LoadingMore" ? t("common.loading") : t("common.loadMore")}
-							</button>
-						)}
+						<LoadMoreButton status={status} loadMore={loadMore} />
 					</>
 				)}
 			</div>

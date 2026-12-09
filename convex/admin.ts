@@ -1,12 +1,7 @@
 import { query } from "./_generated/server"
 import { requireAdmin } from "./lib/auth"
 
-/**
- * Lightweight admin dashboard data: counts and the five newest shops. The
- * previous version loaded up to 500 full shop and user documents to count them
- * client-side, which both truncated the totals and transferred far more data
- * than the page renders.
- */
+/** Counts and the five newest shops for the admin dashboard. */
 export const overview = query({
 	args: {},
 	handler: async (ctx) => {

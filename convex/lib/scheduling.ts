@@ -1,6 +1,6 @@
 import { ConvexError } from "convex/values"
 import type { Doc, Id } from "../_generated/dataModel"
-import type { MutationCtx } from "../_generated/server"
+import type { MutationCtx, QueryCtx } from "../_generated/server"
 import { TIME_RE } from "../validators"
 import {
 	DEFAULT_WINDOW,
@@ -13,43 +13,50 @@ import {
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-type AppointmentFields = {
-	barbershopId: Id<"barbershops">
-	barberId: Id<"barbers">
-	date: string
-	startTime: string
-	endTime: string
+/** Appointments that occupy time on a date — every status except `cancelled`. */
+export async function activeAppointmentsForBarber(
+	ctx: QueryCtx | MutationCtx,
+	barberId: Id<"barbers">,
+	date: string,
+) {
+	return ctx.db
+		.query("appointments")
+		.withIndex("by_barber_date", (q) => q.eq("barberId", barberId).eq("date", date))
+		.filter((q) => q.neq(q.field("status"), "cancelled"))
+		.collect()
 }
 
-/**
- * Appointments on the same barber/day that overlap the requested window,
- * excluding `excludeId` (used when rescheduling an existing appointment).
- */
+export async function activeAppointmentsForShop(
+	ctx: QueryCtx | MutationCtx,
+	barbershopId: Id<"barbershops">,
+	date: string,
+) {
+	return ctx.db
+		.query("appointments")
+		.withIndex("by_shop_date", (q) => q.eq("barbershopId", barbershopId).eq("date", date))
+		.filter((q) => q.neq(q.field("status"), "cancelled"))
+		.collect()
+}
+
+/** Appointments on the same barber/day that overlap the requested window. */
 export async function findConflicts(
 	ctx: MutationCtx,
-	args: AppointmentFields & { excludeId?: Id<"appointments"> },
+	args: {
+		barberId: Id<"barbers">
+		date: string
+		startTime: string
+		endTime: string
+		excludeId?: Id<"appointments">
+	},
 ) {
-	const existing = await ctx.db
-		.query("appointments")
-		.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", args.date))
-		.filter((q) => {
-			const conditions = [
-				q.eq(q.field("barberId"), args.barberId),
-				q.neq(q.field("status"), "cancelled"),
-			]
-			if (args.excludeId !== undefined) conditions.push(q.neq(q.field("_id"), args.excludeId))
-			return q.and(...conditions)
-		})
-		.collect()
-
-	return existing.some((a) => overlaps(args.startTime, args.endTime, a))
+	const existing = await activeAppointmentsForBarber(ctx, args.barberId, args.date)
+	return existing.some((a) => a._id !== args.excludeId && overlaps(args.startTime, args.endTime, a))
 }
 
 /**
- * Effective hours for a barber on a given weekday. The shop's hours are the
- * outer bound: a closed shop closes the day, while a barber's own hours narrow
- * (or close) their day. Falls back to the shop's window, then to the default
- * window when neither defines one.
+ * Effective hours for a barber on a weekday. The shop's hours are the outer
+ * bound; a barber's own hours narrow or close their day. An omitted window
+ * means the caller uses the default window.
  */
 export function dayWindow(
 	shopHours: Doc<"barbershops">["workingHours"],

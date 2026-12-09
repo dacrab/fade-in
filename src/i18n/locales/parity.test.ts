@@ -1,86 +1,51 @@
-/**
- * i18n parity test — ensures every key present in the English locale is also
- * present in the Greek locale and vice-versa, and that no value is an empty
- * string in either locale.
- *
- * Uses a recursive key-path extractor so nested objects are fully checked.
- */
 import { describe, expect, it } from "vitest"
 import el from "./el"
 import en from "./en"
 
-type I18nRecord = Record<string, unknown>
+type Locale = Record<string, unknown>
 
-// Recursively extract all dot-separated key paths from a nested object
-function extractKeys(obj: I18nRecord, prefix = ""): string[] {
-	const keys: string[] = []
-	for (const [key, value] of Object.entries(obj)) {
-		const path = prefix ? `${prefix}.${key}` : key
-		if (value !== null && typeof value === "object" && !Array.isArray(value)) {
-			keys.push(...extractKeys(value as I18nRecord, path))
-		} else {
-			keys.push(path)
-		}
-	}
-	return keys
+function leaves(obj: Locale, prefix = ""): Record<string, unknown> {
+	return Object.fromEntries(
+		Object.entries(obj).flatMap(([key, value]) =>
+			value && typeof value === "object" && !Array.isArray(value)
+				? Object.entries(leaves(value as Locale, `${prefix}${key}.`))
+				: [[`${prefix}${key}`, value]],
+		),
+	)
 }
 
-// Resolve a dot-path in a nested object
-function getByPath(obj: I18nRecord, path: string): unknown {
-	let acc: unknown = obj
-	for (const part of path.split(".")) {
-		if (acc !== null && typeof acc === "object") {
-			acc = (acc as I18nRecord)[part]
-		} else {
-			return undefined
-		}
-	}
-	return acc
-}
+const enLeaves = leaves(en as Locale)
+const elLeaves = leaves(el as Locale)
 
-const enKeys = extractKeys(en as I18nRecord)
-const elKeys = extractKeys(el as I18nRecord)
+describe("English and Greek locales stay in sync", () => {
+	it("have the same keys with non-empty string or array values", () => {
+		for (const [name, locale, other] of [
+			["English", enLeaves, elLeaves],
+			["Greek", elLeaves, enLeaves],
+		] as const) {
+			const missing = Object.keys(locale).filter((key) => !(key in other))
+			expect(missing, `${name} keys missing from the other locale`).toEqual([])
 
-describe("i18n locale parity — English ↔ Greek", () => {
-	it.each([
-		["English", enKeys, elKeys],
-		["Greek", elKeys, enKeys],
-	])("every %s key exists in the other locale", (label, sourceKeys, otherKeys) => {
-		const missing = sourceKeys.filter((k) => !otherKeys.includes(k))
-		expect(
-			missing,
-			`Keys in ${label} missing from the other locale: ${missing.join(", ")}`,
-		).toHaveLength(0)
-	})
-
-	it.each([
-		["English", en, enKeys],
-		["Greek", el, elKeys],
-	])("no %s value is an empty string", (label, locale, keys) => {
-		const empty = keys.filter((k) => getByPath(locale as I18nRecord, k) === "")
-		expect(empty, `${label} keys with empty values: ${empty.join(", ")}`).toHaveLength(0)
-	})
-
-	// Arrays are valid i18n values (e.g. feature lists), so we only flag
-	// non-string, non-array leaf values.
-	it("all leaf values are strings or arrays (no unexpected object leaves)", () => {
-		const isLeaf = (v: unknown) => typeof v === "string" || Array.isArray(v)
-		const badEn = enKeys.filter((k) => !isLeaf(getByPath(en as I18nRecord, k)))
-		const badEl = elKeys.filter((k) => !isLeaf(getByPath(el as I18nRecord, k)))
-		expect(badEn, `EN non-string/array values: ${badEn.join(", ")}`).toHaveLength(0)
-		expect(badEl, `EL non-string/array values: ${badEl.join(", ")}`).toHaveLength(0)
-	})
-
-	it("array values have the same length in both locales", () => {
-		const arrayKeys = enKeys.filter((k) => Array.isArray(getByPath(en as I18nRecord, k)))
-		const mismatched: string[] = []
-		for (const k of arrayKeys) {
-			const enArr = getByPath(en as I18nRecord, k) as unknown[]
-			const elArr = getByPath(el as I18nRecord, k) as unknown[]
-			if (!Array.isArray(elArr) || enArr.length !== elArr.length) {
-				mismatched.push(k)
+			for (const [key, value] of Object.entries(locale)) {
+				expect(
+					typeof value === "string" || Array.isArray(value),
+					`${name}.${key} must be a string or array`,
+				).toBe(true)
+				if (typeof value === "string") {
+					expect(value.length, `${name}.${key} is empty`).toBeGreaterThan(0)
+				}
 			}
 		}
-		expect(mismatched, `Array length mismatches: ${mismatched.join(", ")}`).toHaveLength(0)
+	})
+
+	it("keep array values the same length", () => {
+		for (const [key, value] of Object.entries(enLeaves)) {
+			if (!Array.isArray(value)) continue
+			const other = elLeaves[key]
+			expect(
+				Array.isArray(other) && other.length === value.length,
+				`Array length mismatch: ${key}`,
+			).toBe(true)
+		}
 	})
 })

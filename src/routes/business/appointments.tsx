@@ -3,14 +3,15 @@ import { useMutation, useQuery } from "convex/react"
 import { Check, ChevronLeft, ChevronRight, Clock, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Skeleton } from "#/components/ui/Skeleton"
+import { SkeletonRows } from "#/components/ui/Skeleton"
+import { StatusDot } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { todayIso } from "#/lib/format"
 import type { AppointmentStatus } from "#/types"
-import { STATUS_DOT, WEEK_DAYS } from "#/types"
+import { WEEK_DAYS } from "#/types"
 import { api } from "../../../convex/_generated/api"
 import type { Doc, Id } from "../../../convex/_generated/dataModel"
 
@@ -82,9 +83,7 @@ function BusinessAppointments() {
 
 					{!appointments ? (
 						<div className="space-y-3">
-							{[0, 1, 2, 3, 4].map((i) => (
-								<Skeleton key={i} className="h-14 w-full" />
-							))}
+							<SkeletonRows count={5} className="h-14 w-full" />
 						</div>
 					) : appointments.length === 0 ? (
 						<div className="text-center py-12">
@@ -103,7 +102,7 @@ function BusinessAppointments() {
 											<div className="text-sm font-mono font-medium text-(--text)">{appt.startTime}</div>
 											<div className="text-[11px] font-mono text-(--text-subtle)">{appt.endTime}</div>
 										</div>
-										<span className={`w-2 h-2 rounded-full shrink-0 ${STATUS_DOT[appt.status]}`} />
+										<StatusDot status={appt.status} className="w-2 h-2" />
 										<div className="flex-1 min-w-0">
 											<div className="main-sm truncate">{appt.notes || "—"}</div>
 											<div className="subtle-xs">{f.formatPrice(appt.totalPrice)}</div>

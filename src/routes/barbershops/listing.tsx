@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 import ShopCard from "#/components/ShopCard"
+import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { ShopCardSkeleton, Skeleton } from "#/components/ui/Skeleton"
 import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
@@ -251,13 +252,7 @@ function BarbershopsPage() {
 								<ShopCard key={shop._id} shop={shop} />
 							))}
 						</div>
-						{status === "CanLoadMore" && (
-							<div className="mt-10 flex justify-center">
-								<button type="button" onClick={() => loadMore(PAGE_SIZE)} className="btn btn-secondary">
-									{t("common.loadMore")}
-								</button>
-							</div>
-						)}
+						<LoadMoreButton status={status} loadMore={loadMore} />
 					</>
 				)}
 			</div>

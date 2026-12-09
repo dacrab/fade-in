@@ -27,11 +27,7 @@ class Boundary extends Component<Props, State> {
 	}
 }
 
-/**
- * Error boundary for the routed outlet. Keying by pathname resets the boundary
- * on navigation, matching the reset behaviour the app previously got from
- * Sentry's boundary while keeping the Sentry SDK out of the entry graph.
- */
+/** Keying by pathname resets the boundary on navigation. */
 export default function RouteErrorBoundary({ fallback, children }: Props) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname })
 	return (

@@ -2,9 +2,10 @@ import { createFileRoute } from "@tanstack/react-router"
 import type { ColumnDef } from "@tanstack/react-table"
 import { usePaginatedQuery } from "convex/react"
 import { useTranslation } from "react-i18next"
-import { DataTable, type features } from "#/components/ui/DataTable"
+import { DataTable, type TableFeatures } from "#/components/ui/DataTable"
+import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import type { UserRole } from "#/types"
-import { parseUserRole } from "#/types"
+import { PAGE_SIZE, parseUserRole } from "#/types"
 import { api } from "../../../convex/_generated/api"
 import type { Doc } from "../../../convex/_generated/dataModel"
 
@@ -24,9 +25,9 @@ function AdminUsers() {
 		results: allUsers,
 		status,
 		loadMore,
-	} = usePaginatedQuery(api.users.listAll, {}, { initialNumItems: 50 })
+	} = usePaginatedQuery(api.users.listAll, {}, { initialNumItems: PAGE_SIZE })
 
-	const columns: ColumnDef<typeof features, Doc<"users">>[] = [
+	const columns: ColumnDef<TableFeatures, Doc<"users">>[] = [
 		{
 			header: t("admin.users.colName"),
 			accessorFn: (row) => row.name ?? "",
@@ -68,18 +69,7 @@ function AdminUsers() {
 					searchPlaceholder={t("admin.users.colName")}
 					emptyMessage={t("admin.users.noUsers")}
 				/>
-				{(status === "CanLoadMore" || status === "LoadingMore") && (
-					<div className="mt-4 flex justify-center">
-						<button
-							type="button"
-							onClick={() => loadMore(50)}
-							disabled={status === "LoadingMore"}
-							className="btn btn-secondary btn-sm"
-						>
-							{status === "LoadingMore" ? t("common.loading") : t("common.loadMore")}
-						</button>
-					</div>
-				)}
+				<LoadMoreButton status={status} loadMore={loadMore} />
 			</div>
 		</main>
 	)

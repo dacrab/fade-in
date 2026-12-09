@@ -1,10 +1,13 @@
-/**
- * Unit tests for the appointment slot-generation algorithm.
- * Tests the shared generateSlots function from convex/lib/slots.ts,
- * which is used directly by the Convex appointments query.
- */
 import { describe, expect, it } from "vitest"
-import { generateSlots } from "../../convex/lib/slots"
+import { generateSlots, weekdayOf } from "../../convex/lib/slots"
+
+describe("weekdayOf", () => {
+	it("maps ISO dates to Monday-first weekday names", () => {
+		expect(weekdayOf("2026-12-07")).toBe("monday")
+		expect(weekdayOf("2026-12-12")).toBe("saturday")
+		expect(weekdayOf("2026-12-13")).toBe("sunday")
+	})
+})
 
 describe("generateSlots — appointment slot algorithm", () => {
 	it("generates slots starting at 09:00", () => {

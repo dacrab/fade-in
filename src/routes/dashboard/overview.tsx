@@ -1,41 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
+import type { FunctionReturnType } from "convex/server"
 import { Calendar, CheckCircle, Clock, Heart, RefreshCw, Star, User, XCircle } from "lucide-react"
-import { useMemo, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DashSkeleton } from "#/components/ui/DashSkeleton"
 import { SkeletonRows } from "#/components/ui/Skeleton"
 import { StatCard } from "#/components/ui/StatCard"
+import { StatusDot } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
-import type { Appointment, Barbershop } from "#/types"
-import { STATUS_DOT } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc, Id } from "../../../convex/_generated/dataModel"
 
 export const Route = createFileRoute("/dashboard/overview")({ component: CustomerDashboard })
+
+type CustomerDashboardData = NonNullable<FunctionReturnType<typeof api.appointments.listByCustomer>>
+type CustomerRow = CustomerDashboardData["upcoming"][number]
 
 function CustomerDashboard() {
 	const { t } = useTranslation()
 	const { user } = useAuth()
-
-	const appointments = useQuery(api.appointments.listByCustomer, user ? {} : "skip")
-
-	// Batch fetch all unique shops referenced by appointments (fixes N+1)
-	const shopIds = useMemo(() => {
-		if (!appointments) return [] as Id<"barbershops">[]
-		return Array.from(new Set<Id<"barbershops">>(appointments.map((a) => a.barbershopId)))
-	}, [appointments])
-	const shopsRaw = useQuery(
-		api.barbershops.listByIds,
-		shopIds.length > 0 ? { ids: shopIds } : "skip",
-	)
-	const shopMap = useMemo(() => {
-		const map = new Map<string, Barbershop>()
-		if (shopsRaw) for (const s of shopsRaw) map.set(s._id, s)
-		return map
-	}, [shopsRaw])
+	const dashboard = useQuery(api.appointments.listByCustomer, user ? {} : "skip")
 
 	if (!user)
 		return (
@@ -44,25 +30,9 @@ function CustomerDashboard() {
 			</main>
 		)
 
-	// Single pass over the appointments list (status-based buckets).
-	const { upcoming, completed, cancelled, past } = (appointments ?? []).reduce(
-		(
-			acc: {
-				upcoming: (Doc<"appointments"> & { hasReview?: boolean })[]
-				completed: (Doc<"appointments"> & { hasReview?: boolean })[]
-				cancelled: (Doc<"appointments"> & { hasReview?: boolean })[]
-				past: (Doc<"appointments"> & { hasReview?: boolean })[]
-			},
-			appt: Doc<"appointments"> & { hasReview?: boolean },
-		) => {
-			if (appt.status === "pending" || appt.status === "confirmed") acc.upcoming.push(appt)
-			if (appt.status === "completed") acc.completed.push(appt)
-			if (appt.status === "cancelled") acc.cancelled.push(appt)
-			if (appt.status === "completed" || appt.status === "cancelled") acc.past.push(appt)
-			return acc
-		},
-		{ upcoming: [], completed: [], cancelled: [], past: [] },
-	)
+	const upcoming = dashboard?.upcoming ?? []
+	const past = dashboard?.past ?? []
+	const counts = dashboard?.counts
 
 	return (
 		<main className="page-main">
@@ -85,14 +55,14 @@ function CustomerDashboard() {
 				<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
 					{(
 						[
-							{ label: t("dashboard.stats.total"), value: appointments?.length ?? "—", icon: Calendar },
-							{ label: t("dashboard.stats.upcoming"), value: upcoming.length, icon: Clock },
-							{ label: t("dashboard.stats.completed"), value: completed.length, icon: CheckCircle },
+							{ label: t("dashboard.stats.total"), value: counts?.total ?? "—", icon: Calendar },
+							{ label: t("dashboard.stats.upcoming"), value: counts?.upcoming ?? "—", icon: Clock },
 							{
-								label: t("dashboard.stats.cancelled"),
-								value: cancelled.length,
-								icon: XCircle,
+								label: t("dashboard.stats.completed"),
+								value: counts?.completed ?? "—",
+								icon: CheckCircle,
 							},
+							{ label: t("dashboard.stats.cancelled"), value: counts?.cancelled ?? "—", icon: XCircle },
 						] as const
 					).map(({ label, value, icon }) => (
 						<StatCard key={label} icon={icon} value={value} label={label} />
@@ -101,7 +71,7 @@ function CustomerDashboard() {
 
 				<section className="card p-5 mb-4">
 					<h2 className="card-title">{t("dashboard.upcomingTitle")}</h2>
-					{appointments === undefined ? (
+					{dashboard === undefined ? (
 						<SkeletonRows count={3} className="h-12" />
 					) : upcoming.length === 0 ? (
 						<div className="text-center py-6">
@@ -113,13 +83,7 @@ function CustomerDashboard() {
 					) : (
 						<div className="divide-y divide-(--border)">
 							{upcoming.map((appt) => (
-								<AppointmentRow
-									key={appt._id}
-									appt={appt}
-									shop={shopMap.get(appt.barbershopId)}
-									hasReview={appt.hasReview}
-									showActions
-								/>
+								<AppointmentRow key={appt._id} appt={appt} showActions />
 							))}
 						</div>
 					)}
@@ -130,12 +94,7 @@ function CustomerDashboard() {
 						<h2 className="card-title">{t("dashboard.pastTitle")}</h2>
 						<div className="divide-y divide-(--border)">
 							{past.slice(0, 8).map((appt) => (
-								<AppointmentRow
-									key={appt._id}
-									appt={appt}
-									shop={shopMap.get(appt.barbershopId)}
-									hasReview={appt.hasReview}
-								/>
+								<AppointmentRow key={appt._id} appt={appt} />
 							))}
 						</div>
 					</section>
@@ -145,17 +104,7 @@ function CustomerDashboard() {
 	)
 }
 
-function AppointmentRow({
-	appt,
-	shop,
-	hasReview,
-	showActions,
-}: {
-	appt: Appointment & { hasReview?: boolean }
-	shop?: Barbershop
-	hasReview?: boolean
-	showActions?: boolean
-}) {
+function AppointmentRow({ appt, showActions }: { appt: CustomerRow; showActions?: boolean }) {
 	const { t } = useTranslation()
 	const f = useFormatters()
 	const updateStatus = useMutation(api.appointments.updateStatus)
@@ -188,15 +137,13 @@ function AppointmentRow({
 		}
 	}
 
-	const statusColor = STATUS_DOT[appt.status]
-
 	return (
 		<div>
 			<div className="flex items-center gap-3 py-3 group">
 				<span className="text-xs font-mono text-(--text-muted) w-11 shrink-0">{appt.startTime}</span>
-				<span className={`w-1.5 h-1.5 rounded-full shrink-0 ${statusColor}`} />
+				<StatusDot status={appt.status} />
 				<div className="flex-1 min-w-0">
-					<span className="main-sm block truncate">{shop?.name ?? "…"}</span>
+					<span className="main-sm block truncate">{appt.shopName}</span>
 					<span className="subtle-xs">{f.formatDateShort(appt.date)}</span>
 				</div>
 				<span className="strong-sm tabular-nums">{f.formatPrice(appt.totalPrice)}</span>
@@ -209,16 +156,16 @@ function AppointmentRow({
 						{t("common.cancel")}
 					</button>
 				)}
-				{appt.status === "completed" && shop && (
+				{appt.status === "completed" && appt.shopSlug && (
 					<Link
 						to="/barbershops/$slug"
-						params={{ slug: shop.slug }}
+						params={{ slug: appt.shopSlug }}
 						className="text-xs text-(--gold) hover:underline opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-1"
 					>
 						<RefreshCw size={11} /> {t("dashboard.rebook")}
 					</Link>
 				)}
-				{appt.status === "completed" && hasReview === false && (
+				{appt.status === "completed" && !appt.hasReview && (
 					<button
 						type="button"
 						onClick={() => setShowForm(!showForm)}

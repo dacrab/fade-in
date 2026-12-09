@@ -10,9 +10,10 @@ function SessionSync() {
 	const { isLoaded, user } = useUser()
 	const ensureCurrentUser = useMutation(api.users.ensureCurrentUser)
 
+	const userId = user?.id
 	useEffect(() => {
-		if (isLoaded && user) void ensureCurrentUser({})
-	}, [isLoaded, user, ensureCurrentUser])
+		if (isLoaded && userId) void ensureCurrentUser({})
+	}, [isLoaded, userId, ensureCurrentUser])
 
 	return null
 }

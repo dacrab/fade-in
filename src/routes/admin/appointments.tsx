@@ -4,9 +4,11 @@ import { usePaginatedQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
 import { Calendar, Euro, Scissors, Store, User } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { DataTable, type features } from "#/components/ui/DataTable"
+import { DataTable, type TableFeatures } from "#/components/ui/DataTable"
+import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
+import { AppointmentStatusBadge, PaymentStatusBadge } from "#/components/ui/StatusBadge"
 import { useFormatters } from "#/hooks/useFormatters"
-import { isAppointmentStatus, STATUS_BADGE } from "#/types"
+import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
 
 type AppointmentRow = FunctionReturnType<typeof api.appointments.listAllWithDetails>["page"][number]
@@ -21,9 +23,9 @@ function AdminAppointments() {
 		results: data,
 		status,
 		loadMore,
-	} = usePaginatedQuery(api.appointments.listAllWithDetails, {}, { initialNumItems: 50 })
+	} = usePaginatedQuery(api.appointments.listAllWithDetails, {}, { initialNumItems: PAGE_SIZE })
 
-	const columns: ColumnDef<typeof features, AppointmentRow>[] = [
+	const columns: ColumnDef<TableFeatures, AppointmentRow>[] = [
 		{
 			header: t("admin.appointments.colCustomer"),
 			accessorFn: (row) => row.customerName,
@@ -72,25 +74,17 @@ function AdminAppointments() {
 			header: t("admin.appointments.colStatus"),
 			accessorKey: "status",
 			enableSorting: true,
-			cell: ({ row }) => {
-				const status = row.original.status
-				if (!isAppointmentStatus(status)) return null
-				return <span className={`badge ${STATUS_BADGE[status]} w-fit`}>{t(`status.${status}`)}</span>
-			},
+			cell: ({ row }) => <AppointmentStatusBadge status={row.original.status} />,
 		},
 		{
 			header: t("admin.appointments.colPayment"),
 			accessorKey: "paymentStatus",
-			cell: ({ row }) => {
-				const ps = row.original.paymentStatus
-				return ps ? (
-					<span className={`badge w-fit ${ps === "paid" ? "badge-green" : "badge-gold"}`}>
-						{ps === "paid" ? t("booking.paid") : t("booking.unpaid")}
-					</span>
+			cell: ({ row }) =>
+				row.original.paymentStatus ? (
+					<PaymentStatusBadge status={row.original.paymentStatus} />
 				) : (
 					<span className="subtle-xs">—</span>
-				)
-			},
+				),
 		},
 		{
 			header: t("admin.appointments.colPrice"),
@@ -125,18 +119,7 @@ function AdminAppointments() {
 							searchable
 							searchPlaceholder={t("admin.appointments.colCustomer")}
 						/>
-						{(status === "CanLoadMore" || status === "LoadingMore") && (
-							<div className="mt-4 flex justify-center">
-								<button
-									type="button"
-									onClick={() => loadMore(50)}
-									disabled={status === "LoadingMore"}
-									className="btn btn-secondary btn-sm"
-								>
-									{status === "LoadingMore" ? t("common.loading") : t("common.loadMore")}
-								</button>
-							</div>
-						)}
+						<LoadMoreButton status={status} loadMore={loadMore} />
 					</>
 				)}
 			</div>

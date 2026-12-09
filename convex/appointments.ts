@@ -6,6 +6,8 @@ import { internalMutation, type MutationCtx, mutation, query } from "./_generate
 import { getCurrentUser, requireAdmin, requireOwner, requireUser } from "./lib/auth"
 import { MAX_LIST_ROWS } from "./lib/limits"
 import {
+	activeAppointmentsForBarber,
+	activeAppointmentsForShop,
 	assertBookableSlot,
 	assertDurationMatches,
 	DATE_RE,
@@ -13,13 +15,6 @@ import {
 	findConflicts,
 	slotOptionsByBarber,
 } from "./lib/scheduling"
-import {
-	applyAppointmentStatsChange,
-	computeMonthRevenue,
-	computeShopStats,
-	currentMonthKey,
-	getStatsRow,
-} from "./lib/shopStats"
 import { generateSlots, weekdayOf } from "./lib/slots"
 import { MAX_DURATION_MINUTES } from "./validators"
 
@@ -49,14 +44,7 @@ export const getAvailableSlots = query({
 		)
 		if (closed) return []
 
-		const existing = await ctx.db
-			.query("appointments")
-			.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", args.date))
-			.filter((q) =>
-				q.and(q.eq(q.field("barberId"), args.barberId), q.neq(q.field("status"), "cancelled")),
-			)
-			.collect()
-
+		const existing = await activeAppointmentsForBarber(ctx, args.barberId, args.date)
 		return generateSlots(args.durationMinutes, existing, window)
 	},
 })
@@ -81,14 +69,11 @@ export const getAvailableSlotsForShop = query({
 		const [barbers, appointments] = await Promise.all([
 			ctx.db
 				.query("barbers")
-				.withIndex("by_shop", (q) => q.eq("barbershopId", args.barbershopId))
-				.filter((q) => q.eq(q.field("isActive"), true))
+				.withIndex("by_shop_active", (q) =>
+					q.eq("barbershopId", args.barbershopId).eq("isActive", true),
+				)
 				.collect(),
-			ctx.db
-				.query("appointments")
-				.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", args.date))
-				.filter((q) => q.neq(q.field("status"), "cancelled"))
-				.collect(),
+			activeAppointmentsForShop(ctx, args.barbershopId, args.date),
 		])
 
 		return slotOptionsByBarber(
@@ -133,7 +118,6 @@ export const create = mutation({
 		assertDurationMatches(services, args.startTime, args.endTime)
 
 		const conflict = await findConflicts(ctx, {
-			barbershopId: args.barbershopId,
 			barberId: args.barberId,
 			date: args.date,
 			startTime: args.startTime,
@@ -158,18 +142,12 @@ export const create = mutation({
 			createdAt: Date.now(),
 		})
 
-		await applyAppointmentStatsChange(ctx, {
-			barbershopId: args.barbershopId,
-			date: args.date,
-			totalPrice,
-			to: "pending",
-		})
-
 		// Notify the shop owner so they can review the request. Scheduled so the
 		// mutation stays atomic and a retry cannot produce a duplicate email.
 		const owner = await ctx.db.get(shop.ownerId)
 		if (owner?.email) {
-			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendNewBookingNotification, {
+			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, {
+				kind: "newRequest",
 				to: owner.email,
 				customerName: user.name,
 				shopName: shop.name,
@@ -188,12 +166,6 @@ export const create = mutation({
 /** Delete an appointment only if it is still pending and unpaid. */
 async function deleteIfUnpaidPending(ctx: MutationCtx, appt: Doc<"appointments"> | null) {
 	if (appt?.status !== "pending" || appt.paymentStatus === "paid") return
-	await applyAppointmentStatsChange(ctx, {
-		barbershopId: appt.barbershopId,
-		date: appt.date,
-		totalPrice: appt.totalPrice,
-		from: appt.status,
-	})
 	await ctx.db.delete(appt._id)
 }
 
@@ -218,9 +190,7 @@ export const sweepStalePending = internalMutation({
 			.withIndex("by_status_createdAt", (q) => q.eq("status", "pending").lt("createdAt", cutoff))
 			.collect()
 		for (const appt of stale) {
-			if (appt.polarCheckoutId && appt.paymentStatus !== "paid") {
-				await ctx.db.delete(appt._id)
-			}
+			if (appt.polarCheckoutId) await deleteIfUnpaidPending(ctx, appt)
 		}
 	},
 })
@@ -255,47 +225,23 @@ export const updateStatus = mutation({
 
 		if (appt.customerId === userId) {
 			if (args.status !== "cancelled") throw new ConvexError("Customers can only cancel appointments")
-			// Note: cancelling frees the slot but does not void the Polar checkout
-			// session, and checkouts abandoned before payment stay "pending" until
-			// the user cancels. A cleanup job (or Polar checkout.expired webhook)
-			// would be needed to reclaim those slots automatically.
-			await applyAppointmentStatsChange(ctx, {
-				barbershopId: appt.barbershopId,
-				date: appt.date,
-				totalPrice: appt.totalPrice,
-				from: appt.status,
-				to: args.status,
-			})
-			return ctx.db.patch(args.id, { status: args.status })
+		} else {
+			const shop = await ctx.db.get(appt.barbershopId)
+			if (!shop || (shop.ownerId !== userId && user.role !== "admin"))
+				throw new ConvexError("Not authorized")
 		}
 
-		const shop = await ctx.db.get(appt.barbershopId)
-		if (!shop) throw new ConvexError("Shop not found")
-
-		if (shop.ownerId === userId || user.role === "admin") {
-			await applyAppointmentStatsChange(ctx, {
-				barbershopId: appt.barbershopId,
-				date: appt.date,
-				totalPrice: appt.totalPrice,
-				from: appt.status,
-				to: args.status,
-			})
-			return ctx.db.patch(args.id, { status: args.status })
-		}
-
-		throw new ConvexError("Not authorized")
+		await ctx.db.patch(args.id, { status: args.status })
 	},
 })
 
+/** Customer dashboard data: appointments grouped and joined with shop + review state. */
 export const listByCustomer = query({
 	args: {},
 	handler: async (ctx) => {
 		const user = await getCurrentUser(ctx)
-		if (!user) return []
+		if (!user) return null
 
-		// Fetch the appointment list and the customer's reviews together, then
-		// join in memory. The previous shape exposed a `hasReview` query per row,
-		// which created one subscription per appointment card on the dashboard.
 		const [appointments, reviews] = await Promise.all([
 			ctx.db
 				.query("appointments")
@@ -309,7 +255,31 @@ export const listByCustomer = query({
 		])
 		const reviewed = new Set(reviews.map((r) => r.appointmentId))
 
-		return appointments.map((appt) => ({ ...appt, hasReview: reviewed.has(appt._id) }))
+		const shopIds = [...new Set(appointments.map((a) => a.barbershopId))]
+		const shops = await Promise.all(shopIds.map((id) => ctx.db.get(id)))
+		const shopInfo = new Map(
+			shops.flatMap((shop) => (shop ? [[shop._id, { name: shop.name, slug: shop.slug }]] : [])),
+		)
+
+		const rows = appointments.map((appt) => ({
+			...appt,
+			shopName: shopInfo.get(appt.barbershopId)?.name ?? "—",
+			shopSlug: shopInfo.get(appt.barbershopId)?.slug ?? "",
+			hasReview: reviewed.has(appt._id),
+		}))
+		const upcoming = rows.filter((a) => a.status === "pending" || a.status === "confirmed")
+		const past = rows.filter((a) => a.status === "completed" || a.status === "cancelled")
+
+		return {
+			counts: {
+				total: rows.length,
+				upcoming: upcoming.length,
+				completed: rows.filter((a) => a.status === "completed").length,
+				cancelled: rows.filter((a) => a.status === "cancelled").length,
+			},
+			upcoming,
+			past,
+		}
 	},
 })
 
@@ -337,6 +307,7 @@ export const listByShop = query({
 	},
 })
 
+/** Barber schedule for a day: sorted, joined with shop names, with day totals. */
 export const listByBarber = query({
 	args: { barberId: v.id("barbers"), date: v.optional(v.string()) },
 	handler: async (ctx, args) => {
@@ -351,20 +322,36 @@ export const listByBarber = query({
 		// Filter in the index, not in JS: taking the newest 500 rows and then
 		// filtering by date silently drops the selected day once a barber has
 		// more than 500 lifetime appointments.
-		if (args.date) {
-			const date = args.date
-			return ctx.db
-				.query("appointments")
-				.withIndex("by_barber_date", (q) => q.eq("barberId", args.barberId).eq("date", date))
-				.order("desc")
-				.take(MAX_LIST_ROWS)
-		}
+		const date = args.date
+		const appointments = date
+			? await ctx.db
+					.query("appointments")
+					.withIndex("by_barber_date", (q) => q.eq("barberId", args.barberId).eq("date", date))
+					.order("desc")
+					.take(MAX_LIST_ROWS)
+			: await ctx.db
+					.query("appointments")
+					.withIndex("by_barber", (q) => q.eq("barberId", args.barberId))
+					.order("desc")
+					.take(MAX_LIST_ROWS)
 
-		return ctx.db
-			.query("appointments")
-			.withIndex("by_barber", (q) => q.eq("barberId", args.barberId))
-			.order("desc")
-			.take(MAX_LIST_ROWS)
+		// `take` returns a fresh array, so an in-place sort is safe here.
+		const sorted = appointments.sort((a, b) => a.startTime.localeCompare(b.startTime))
+		const shopIds = [...new Set(sorted.map((a) => a.barbershopId))]
+		const shops = await Promise.all(shopIds.map((id) => ctx.db.get(id)))
+		const shopNames = new Map(shops.flatMap((shop) => (shop ? [[shop._id, shop.name]] : [])))
+		const rows = sorted.map((appt) => ({
+			...appt,
+			shopName: shopNames.get(appt.barbershopId) ?? "—",
+		}))
+		const completed = rows.filter((a) => a.status === "completed")
+
+		return {
+			appointments: rows,
+			completedCount: completed.length,
+			earnings: completed.reduce((sum, a) => sum + a.totalPrice, 0),
+			next: rows.find((a) => a.status === "pending" || a.status === "confirmed") ?? null,
+		}
 	},
 })
 
@@ -398,7 +385,8 @@ export const confirmFromCheckout = internalMutation({
 		if (customer?.email) {
 			// Scheduled so the mutation stays atomic: network I/O never runs inside
 			// the transaction and a retry cannot produce a duplicate email.
-			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingConfirmationEmail, {
+			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, {
+				kind: "confirmation",
 				to: customer.email,
 				customerName: customer.name,
 				shopName: shop?.name,
@@ -432,26 +420,37 @@ export const setPolarCheckout = internalMutation({
 	},
 })
 
-export const getById = query({
+/** Appointment detail with its shop, services and barber in one read. */
+export const getBookingDetails = query({
 	args: { id: v.id("appointments") },
 	handler: async (ctx, args) => {
 		const user = await getCurrentUser(ctx)
 		if (!user) return null
 
-		const appt = await ctx.db.get(args.id)
-		if (!appt) return null
+		const appointment = await ctx.db.get(args.id)
+		if (!appointment) return null
 
-		if (appt.customerId === user._id) return appt
+		const [shop, barber] = await Promise.all([
+			ctx.db.get(appointment.barbershopId),
+			ctx.db.get(appointment.barberId),
+		])
+		const allowed =
+			appointment.customerId === user._id ||
+			shop?.ownerId === user._id ||
+			user.role === "admin" ||
+			barber?.userId === user._id
+		if (!allowed) return null
 
-		const shop = await ctx.db.get(appt.barbershopId)
-		if (shop?.ownerId === user._id) return appt
+		const shopServices = await ctx.db
+			.query("services")
+			.withIndex("by_shop_active", (q) =>
+				q.eq("barbershopId", appointment.barbershopId).eq("isActive", true),
+			)
+			.collect()
+		const bookedIds = new Set(appointment.serviceIds)
+		const services = shopServices.filter((service) => bookedIds.has(service._id))
 
-		if (user.role === "admin") return appt
-
-		const barber = await ctx.db.get(appt.barberId)
-		if (barber?.userId === user._id) return appt
-
-		return null
+		return { appointment, shop, services, barber }
 	},
 })
 
@@ -488,7 +487,6 @@ export const reschedule = mutation({
 		)
 
 		const conflict = await findConflicts(ctx, {
-			barbershopId: appt.barbershopId,
 			barberId: appt.barberId,
 			date: args.date,
 			startTime: args.startTime,
@@ -543,24 +541,36 @@ export const getShopStats = query({
 	handler: async (ctx, args) => {
 		await requireOwner(ctx, args.barbershopId)
 
-		const stats = await getStatsRow(ctx, args.barbershopId)
-		if (!stats?.backfilledAt) {
-			// Shops that predate the aggregate (or whose backfill has not run yet)
-			// still get exact numbers from the legacy computation.
-			return computeShopStats(ctx, args.barbershopId)
+		const now = new Date()
+		const month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`
+		const stats = {
+			totalRevenue: 0,
+			monthRevenue: 0,
+			completedCount: 0,
+			totalCount: 0,
+			pendingCount: 0,
+			cancelledCount: 0,
 		}
 
-		const month = currentMonthKey()
+		for await (const appt of ctx.db
+			.query("appointments")
+			.withIndex("by_shop", (q) => q.eq("barbershopId", args.barbershopId))) {
+			stats.totalCount++
+			if (appt.status === "cancelled") {
+				stats.cancelledCount++
+			} else if (appt.status === "completed") {
+				stats.completedCount++
+				stats.totalRevenue += appt.totalPrice
+				if (appt.date.startsWith(month)) stats.monthRevenue += appt.totalPrice
+			} else {
+				stats.pendingCount++
+			}
+		}
+
 		return {
-			totalRevenue: stats.totalRevenue,
-			monthRevenue:
-				stats.monthKey === month
-					? stats.monthRevenue
-					: await computeMonthRevenue(ctx, args.barbershopId, month),
-			completedCount: stats.completedCount,
-			totalCount: stats.totalCount,
-			pendingCount: stats.pendingCount,
-			cancelledCount: stats.cancelledCount,
+			...stats,
+			completionRate:
+				stats.totalCount > 0 ? Math.round((stats.completedCount / stats.totalCount) * 100) : 0,
 		}
 	},
 })

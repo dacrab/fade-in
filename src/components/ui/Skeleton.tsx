@@ -17,6 +17,17 @@ export function SkeletonRows({ count, className }: { count: number; className?: 
 	)
 }
 
+export function ShopCardSkeletons({ count }: { count: number }) {
+	return (
+		<>
+			{Array.from({ length: count }, (_, i) => (
+				// biome-ignore lint/suspicious/noArrayIndexKey: static placeholder list
+				<ShopCardSkeleton key={i} />
+			))}
+		</>
+	)
+}
+
 export function ShopCardSkeleton() {
 	return (
 		<div className="overflow-hidden rounded-(--radius-lg) border border-(--border) bg-(--bg-card)">

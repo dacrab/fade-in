@@ -2,9 +2,11 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useMutation, usePaginatedQuery } from "convex/react"
 import { Building2, Check, Power, PowerOff, ShieldCheck, ShieldOff } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { Skeleton } from "#/components/ui/Skeleton"
+import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
+import { SkeletonRows } from "#/components/ui/Skeleton"
 import { withToast } from "#/components/ui/Toast"
 import type { Barbershop } from "#/types"
+import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 
@@ -72,7 +74,7 @@ function AdminShops() {
 		results: allShops,
 		status,
 		loadMore,
-	} = usePaginatedQuery(api.barbershops.listAll, {}, { initialNumItems: 50 })
+	} = usePaginatedQuery(api.barbershops.listAll, {}, { initialNumItems: PAGE_SIZE })
 	const verify = useMutation(api.barbershops.verify)
 	const suspend = useMutation(api.barbershops.suspend)
 
@@ -97,9 +99,7 @@ function AdminShops() {
 
 				{status === "LoadingFirstPage" ? (
 					<div className="space-y-3">
-						{[0, 1, 2, 3, 4].map((i) => (
-							<Skeleton key={i} className="h-16 w-full rounded-(--radius-lg)" />
-						))}
+						<SkeletonRows count={5} className="h-16 w-full rounded-(--radius-lg)" />
 					</div>
 				) : allShops.length === 0 ? (
 					<div className="empty-state">
@@ -111,16 +111,7 @@ function AdminShops() {
 						{allShops.map((shop) => (
 							<ShopRow key={shop._id} shop={shop} onVerify={handleVerify} onSuspend={handleSuspend} />
 						))}
-						{(status === "CanLoadMore" || status === "LoadingMore") && (
-							<button
-								type="button"
-								onClick={() => loadMore(50)}
-								disabled={status === "LoadingMore"}
-								className="btn btn-secondary btn-sm mx-auto mt-4"
-							>
-								{status === "LoadingMore" ? t("common.loading") : t("common.loadMore")}
-							</button>
-						)}
+						<LoadMoreButton status={status} loadMore={loadMore} />
 					</div>
 				)}
 			</div>

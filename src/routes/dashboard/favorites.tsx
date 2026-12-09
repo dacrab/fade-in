@@ -3,7 +3,7 @@ import { useQuery } from "convex/react"
 import { ArrowLeft, Heart } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import ShopCard from "#/components/ShopCard"
-import { ShopCardSkeleton } from "#/components/ui/Skeleton"
+import { ShopCardSkeletons } from "#/components/ui/Skeleton"
 import { useAuth } from "#/hooks/useAuth"
 import { api } from "../../../convex/_generated/api"
 
@@ -42,9 +42,7 @@ function FavoritesPage() {
 					</div>
 				) : shopsRaw === undefined ? (
 					<div className="shop-grid">
-						{[0, 1, 2].map((i) => (
-							<ShopCardSkeleton key={i} />
-						))}
+						<ShopCardSkeletons count={3} />
 					</div>
 				) : (
 					<div className="shop-grid">

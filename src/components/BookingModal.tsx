@@ -8,6 +8,7 @@ import { nextDayIso } from "#/lib/format"
 import type { Barber, Barbershop, Service } from "#/types"
 import { api } from "../../convex/_generated/api"
 import type { Doc, Id } from "../../convex/_generated/dataModel"
+import { addMinutes } from "../../convex/lib/slots"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/Dialog"
 import { showToast } from "./ui/Toast"
 
@@ -23,12 +24,10 @@ type BookingPayload = {
 	notes?: string
 }
 
-/** End time (HH:mm) for a slot lasting `durationMinutes`. */
-function slotEndTime(startTime: string, durationMinutes: number): string {
-	const [h, m] = startTime.split(":").map(Number)
-	const end = (h ?? 0) * 60 + (m ?? 0) + durationMinutes
-	return `${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`
-}
+const optionClass = (selected: boolean) =>
+	selected
+		? "border-(--gold)/40 bg-(--gold)/5"
+		: "border-(--border) bg-(--bg-card) hover:border-(--border-hover)"
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: large linear JSX view component
 export default function BookingModal({ shop, onClose }: { shop: Barbershop; onClose: () => void }) {
@@ -81,6 +80,12 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 			: "skip",
 	)
 
+	const slotOptions: { startTime: string; barberId: Id<"barbers"> }[] | undefined = anyBarber
+		? shopSlots
+		: selectedBarber
+			? slots?.map((startTime) => ({ startTime, barberId: selectedBarber }))
+			: undefined
+
 	const createCheckout = useAction(api.payments.createCheckoutSession)
 	const createAppointment = useMutation(api.appointments.create)
 
@@ -95,16 +100,13 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 		setResolvedBarberId(null)
 	}
 
-	/** Persist the booking via the chosen payment path, returning which path ran. */
-	const submitBooking = async (booking: BookingPayload): Promise<"online" | "onsite" | "failed"> => {
+	const submitBooking = async (booking: BookingPayload) => {
 		if (paymentMethod === "online") {
-			const result = await createCheckout(booking)
-			if (!result.url) return "failed"
-			window.location.href = result.url
-			return "online"
+			const { url } = await createCheckout(booking)
+			window.location.href = url
+			return
 		}
 		await createAppointment(booking)
-		return "onsite"
 	}
 
 	const handleConfirm = async () => {
@@ -116,17 +118,16 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 		if (!(barberId && selectedDate && selectedSlot)) return
 		setLoading(true)
 		try {
-			const outcome = await submitBooking({
+			await submitBooking({
 				barbershopId: shop._id,
 				barberId,
 				serviceIds: selectedServices,
 				date: selectedDate,
 				startTime: selectedSlot,
-				endTime: slotEndTime(selectedSlot, totalDuration),
+				endTime: addMinutes(selectedSlot, totalDuration),
 				notes: notes || undefined,
 			})
-			if (outcome === "failed") showToast(t("booking.failed"), "error")
-			if (outcome === "onsite") {
+			if (paymentMethod === "onsite") {
 				showToast(t("booking.booked"), "success")
 				onClose()
 			}
@@ -214,7 +215,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 											key={svc._id}
 											type="button"
 											onClick={() => toggleService(svc._id)}
-											className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${selected ? "border-(--gold)/40 bg-(--gold)/5" : "border-(--border) bg-(--bg-card) hover:border-(--border-hover)"}`}
+											className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
 										>
 											<div
 												className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[3px] border transition-colors duration-200 ${selected ? "border-(--gold) bg-(--gold)" : "border-(--border-hover) bg-(--bg-card)"}`}
@@ -252,7 +253,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 											setSelectedSlot("")
 											setResolvedBarberId(null)
 										}}
-										className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${anyBarber ? "border-(--gold)/40 bg-(--gold)/5" : "border-(--border) bg-(--bg-card) hover:border-(--border-hover)"}`}
+										className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(anyBarber)}`}
 									>
 										<div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-(--gold)/10 text-(--gold)">
 											<Users size={18} />
@@ -278,7 +279,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 													setSelectedSlot("")
 													setResolvedBarberId(b._id)
 												}}
-												className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${selected ? "border-(--gold)/40 bg-(--gold)/5" : "border-(--border) bg-(--bg-card) hover:border-(--border-hover)"}`}
+												className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
 											>
 												<div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-(--gold)/10 text-(--gold)">
 													{b.avatarUrl ? (
@@ -328,42 +329,23 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 							{selectedDate && (
 								<div>
 									<p className="block strong-sm mb-3">{t("booking.availableSlots")}</p>
-									{anyBarber ? (
-										shopSlots === undefined ? (
-											<p className="subtle-sm">{t("booking.loadingSlots")}</p>
-										) : shopSlots.length === 0 ? (
-											<p className="subtle-sm">{t("booking.noSlots")}</p>
-										) : (
-											<div className="grid grid-cols-4 gap-2">
-												{shopSlots.map((entry: { startTime: string; barberId: Id<"barbers"> }) => (
-													<button
-														key={entry.startTime}
-														type="button"
-														onClick={() => {
-															setSelectedSlot(entry.startTime)
-															setResolvedBarberId(entry.barberId)
-														}}
-														className={`cursor-pointer rounded-(--radius) border px-2 py-2.5 text-xs font-medium tabular-nums transition-colors duration-200 ${selectedSlot === entry.startTime ? "border-(--gold) bg-(--gold) text-white" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--gold)/40"}`}
-													>
-														{entry.startTime}
-													</button>
-												))}
-											</div>
-										)
-									) : slots === undefined ? (
+									{slotOptions === undefined ? (
 										<p className="subtle-sm">{t("booking.loadingSlots")}</p>
-									) : slots.length === 0 ? (
+									) : slotOptions.length === 0 ? (
 										<p className="subtle-sm">{t("booking.noSlots")}</p>
 									) : (
 										<div className="grid grid-cols-4 gap-2">
-											{slots.map((slot: string) => (
+											{slotOptions.map(({ startTime, barberId }) => (
 												<button
-													key={slot}
+													key={startTime}
 													type="button"
-													onClick={() => setSelectedSlot(slot)}
-													className={`cursor-pointer rounded-(--radius) border px-2 py-2.5 text-xs font-medium tabular-nums transition-colors duration-200 ${selectedSlot === slot ? "border-(--gold) bg-(--gold) text-white" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--gold)/40"}`}
+													onClick={() => {
+														setSelectedSlot(startTime)
+														setResolvedBarberId(barberId)
+													}}
+													className={`cursor-pointer rounded-(--radius) border px-2 py-2.5 text-xs font-medium tabular-nums transition-colors duration-200 ${selectedSlot === startTime ? "border-(--gold) bg-(--gold) text-white" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--gold)/40"}`}
 												>
-													{slot}
+													{startTime}
 												</button>
 											))}
 										</div>

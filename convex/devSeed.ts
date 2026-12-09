@@ -1,7 +1,7 @@
 import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation } from "./_generated/server"
-import { computeShopStats, currentMonthKey } from "./lib/shopStats"
+import { addMinutes } from "./lib/slots"
 
 /**
  * Development-only demo data. These mutations are internal (no browser auth
@@ -239,12 +239,6 @@ function isoDate(offsetDays: number): string {
 	).padStart(2, "0")}`
 }
 
-function addMinutes(time: string, minutes: number): string {
-	const [hours = 0, mins = 0] = time.split(":").map(Number)
-	const total = hours * 60 + mins + minutes
-	return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`
-}
-
 function dateToMs(date: string): number {
 	return new Date(`${date}T18:00:00`).getTime()
 }
@@ -270,6 +264,11 @@ export const seedDemo = internalMutation({
 		// reassigns shop ownership to a real user, and re-seeding should still
 		// replace the demo shops cleanly.
 		const removedShopIds: Id<"barbershops">[] = []
+		// One pass over each small dev table; the seeder never runs on real data.
+		const [allBarbers, allServices] = await Promise.all([
+			ctx.db.query("barbers").collect(),
+			ctx.db.query("services").collect(),
+		])
 		for (const slug of DEMO_SLUGS) {
 			const shop = await ctx.db
 				.query("barbershops")
@@ -290,23 +289,12 @@ export const seedDemo = internalMutation({
 				.collect()
 			for (const appointment of appointments) await ctx.db.delete(appointment._id)
 
-			const stats = await ctx.db
-				.query("shopStats")
-				.withIndex("by_shop", (q) => q.eq("barbershopId", shop._id))
-				.collect()
-			for (const row of stats) await ctx.db.delete(row._id)
-
-			const barbers = await ctx.db
-				.query("barbers")
-				.withIndex("by_shop", (q) => q.eq("barbershopId", shop._id))
-				.collect()
-			for (const barber of barbers) await ctx.db.delete(barber._id)
-
-			const services = await ctx.db
-				.query("services")
-				.withIndex("by_shop", (q) => q.eq("barbershopId", shop._id))
-				.collect()
-			for (const service of services) await ctx.db.delete(service._id)
+			for (const barber of allBarbers) {
+				if (barber.barbershopId === shop._id) await ctx.db.delete(barber._id)
+			}
+			for (const service of allServices) {
+				if (service.barbershopId === shop._id) await ctx.db.delete(service._id)
+			}
 
 			await ctx.db.delete(shop._id)
 		}
@@ -458,14 +446,6 @@ export const seedDemo = internalMutation({
 					reviewCount += 1
 				}
 			}
-
-			const counters = await computeShopStats(ctx, shopId)
-			await ctx.db.insert("shopStats", {
-				barbershopId: shopId,
-				...counters,
-				monthKey: currentMonthKey(),
-				backfilledAt: Date.now(),
-			})
 		}
 
 		return {
@@ -537,17 +517,11 @@ export const claimDemoAccount = internalMutation({
 		// previous demo link so `barbers.getByUserId` resolves to exactly one row.
 		const primaryShop = shops[0]
 		if (!primaryShop) throw new Error("Demo shops not found.")
-		const barber = await ctx.db
-			.query("barbers")
-			.withIndex("by_shop", (q) => q.eq("barbershopId", primaryShop._id))
-			.first()
+		const barbers = await ctx.db.query("barbers").collect()
+		const barber = barbers.find((b) => b.barbershopId === primaryShop._id)
 		if (barber) {
-			const previousLinks = await ctx.db
-				.query("barbers")
-				.withIndex("by_user", (q) => q.eq("userId", user._id))
-				.collect()
-			for (const previous of previousLinks) {
-				if (previous._id !== barber._id) {
+			for (const previous of barbers) {
+				if (previous.userId === user._id && previous._id !== barber._id) {
 					await ctx.db.patch(previous._id, { userId: undefined })
 				}
 			}
@@ -557,20 +531,13 @@ export const claimDemoAccount = internalMutation({
 		// Two latest completed visits (one reviewed, one not) plus the next
 		// confirmed visit, so the customer dashboard has history and an upcoming
 		// appointment to look at.
-		const completed = await ctx.db
+		const primaryAppointments = await ctx.db
 			.query("appointments")
-			.withIndex("by_shop_status_date", (q) =>
-				q.eq("barbershopId", primaryShop._id).eq("status", "completed"),
-			)
+			.withIndex("by_shop", (q) => q.eq("barbershopId", primaryShop._id))
 			.order("desc")
-			.take(2)
-		const confirmed = await ctx.db
-			.query("appointments")
-			.withIndex("by_shop_status_date", (q) =>
-				q.eq("barbershopId", primaryShop._id).eq("status", "confirmed"),
-			)
-			.order("desc")
-			.take(1)
+			.collect()
+		const completed = primaryAppointments.filter((a) => a.status === "completed").slice(0, 2)
+		const confirmed = primaryAppointments.filter((a) => a.status === "confirmed").slice(0, 1)
 
 		const claimed = [...completed, ...confirmed]
 		for (const appointment of claimed) {

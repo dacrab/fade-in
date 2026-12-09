@@ -17,11 +17,12 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 import { Skeleton } from "#/components/ui/Skeleton"
+import { AppointmentStatusBadge, PaymentStatusBadge } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
-import { isOwnerOrAdmin, parseId, STATUS_BADGE } from "#/types"
+import { isOwnerOrAdmin, parseId } from "#/types"
 import { api } from "../../../convex/_generated/api"
 import type { Doc } from "../../../convex/_generated/dataModel"
 
@@ -39,6 +40,23 @@ const STATUS_ICON = {
 	confirmed: CheckCircle,
 	completed: CheckCircle,
 	cancelled: XCircle,
+} as const
+
+const PAYMENT_NOTICE = {
+	success: {
+		icon: CheckCircle,
+		border: "border-(--success)/20",
+		background: "bg-(--success)/5",
+		color: "text-(--success)",
+		label: "booking.paymentSuccess",
+	},
+	canceled: {
+		icon: AlertCircle,
+		border: "border-(--gold)/20",
+		background: "bg-(--gold)/5",
+		color: "text-(--gold)",
+		label: "booking.paymentCanceled",
+	},
 } as const
 
 interface RescheduleValues {
@@ -60,16 +78,11 @@ function BookingPage() {
 
 	// Invalid IDs (e.g. /booking/garbage) skip the query and render not-found
 	// instead of leaving the Convex client erroring forever behind a spinner.
-	const appointment = useQuery(api.appointments.getById, parsedId ? { id: parsedId } : "skip")
-	const shop = useQuery(
-		api.barbershops.getById,
-		appointment ? { id: appointment.barbershopId } : "skip",
-	)
-	const services = useQuery(
-		api.services.listByShop,
-		appointment ? { barbershopId: appointment.barbershopId } : "skip",
-	)
-	const barber = useQuery(api.barbers.getById, appointment ? { id: appointment.barberId } : "skip")
+	const details = useQuery(api.appointments.getBookingDetails, parsedId ? { id: parsedId } : "skip")
+	const appointment = details?.appointment
+	const shop = details?.shop
+	const services = details?.services
+	const barber = details?.barber
 
 	const updateStatus = useMutation(api.appointments.updateStatus)
 	const reschedule = useMutation(api.appointments.reschedule)
@@ -113,11 +126,10 @@ function BookingPage() {
 		)
 	}
 
-	const isLoading = parsedId !== null && appointment === undefined
+	const isLoading = parsedId !== null && details === undefined
 	const appt = appointment ?? null
 
-	const selectedServices =
-		appt && services ? services.filter((s: Doc<"services">) => appt.serviceIds.includes(s._id)) : []
+	const selectedServices = services ?? []
 
 	const StatusIcon = appt ? STATUS_ICON[appt.status] : Clock
 
@@ -151,18 +163,7 @@ function BookingPage() {
 					</div>
 				) : (
 					<>
-						{payment === "success" && (
-							<div className="mt-6 flex items-start gap-3 rounded-(--radius) border border-(--success)/20 bg-(--success)/5 p-4">
-								<CheckCircle size={18} className="mt-0.5 shrink-0 text-(--success)" />
-								<p className="main-sm font-medium">{t("booking.paymentSuccess")}</p>
-							</div>
-						)}
-						{payment === "canceled" && (
-							<div className="mt-6 flex items-start gap-3 rounded-(--radius) border border-(--gold)/20 bg-(--gold)/5 p-4">
-								<AlertCircle size={18} className="mt-0.5 shrink-0 text-(--gold)" />
-								<p className="main-sm font-medium">{t("booking.paymentCanceled")}</p>
-							</div>
-						)}
+						{payment && <PaymentNotice payment={payment} />}
 
 						<div className="mt-7 border-b border-(--border) pb-7">
 							<p className="eyebrow">{t("booking.yourAppointment")}</p>
@@ -179,15 +180,13 @@ function BookingPage() {
 									)}
 								</div>
 								<div className="flex flex-wrap items-center gap-2 pb-1">
-									<span className={`badge ${STATUS_BADGE[appt.status]}`}>
+									<AppointmentStatusBadge status={appt.status}>
 										<StatusIcon size={10} />
-										{t(`status.${appt.status}`)}
-									</span>
+									</AppointmentStatusBadge>
 									{appt.paymentStatus && (
-										<span className={`badge ${appt.paymentStatus === "paid" ? "badge-green" : "badge-gold"}`}>
+										<PaymentStatusBadge status={appt.paymentStatus}>
 											<CreditCard size={10} />
-											{appt.paymentStatus === "paid" ? t("booking.paid") : t("booking.unpaid")}
-										</span>
+										</PaymentStatusBadge>
 									)}
 								</div>
 							</div>
@@ -357,6 +356,19 @@ function BookingPage() {
 				)}
 			</div>
 		</main>
+	)
+}
+
+function PaymentNotice({ payment }: { payment: keyof typeof PAYMENT_NOTICE }) {
+	const { t } = useTranslation()
+	const { icon: Icon, border, background, color, label } = PAYMENT_NOTICE[payment]
+	return (
+		<div
+			className={`mt-6 flex items-start gap-3 rounded-(--radius) border p-4 ${border} ${background}`}
+		>
+			<Icon size={18} className={`mt-0.5 shrink-0 ${color}`} />
+			<p className="main-sm font-medium">{t(label)}</p>
+		</div>
 	)
 }
 

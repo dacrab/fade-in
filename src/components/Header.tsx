@@ -45,8 +45,6 @@ export default function Header() {
 	const router = useRouter()
 	const { t } = useTranslation()
 
-	const handleLogout = () => signOut()
-
 	const roleItem = user ? ROLE_NAV[user.role] : undefined
 	const userMenuItems = [
 		...(roleItem
@@ -64,7 +62,7 @@ export default function Header() {
 			id: "logout",
 			label: t("common.signOut"),
 			icon: <LogOut size={14} />,
-			onClick: handleLogout,
+			onClick: () => signOut(),
 			danger: true,
 		},
 	]
@@ -164,7 +162,7 @@ export default function Header() {
 									<button
 										type="button"
 										onClick={() => {
-											handleLogout()
+											void signOut()
 											setMobileOpen(false)
 										}}
 										className="btn btn-ghost w-full text-(--error)"

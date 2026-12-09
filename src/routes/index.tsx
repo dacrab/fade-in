@@ -5,7 +5,7 @@ import type { FormEvent } from "react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import ShopCard from "#/components/ShopCard"
-import { ShopCardSkeleton } from "#/components/ui/Skeleton"
+import { ShopCardSkeletons } from "#/components/ui/Skeleton"
 import { api } from "../../convex/_generated/api"
 import type { Doc } from "../../convex/_generated/dataModel"
 
@@ -155,9 +155,7 @@ function HomePage() {
 
 					{!featured ? (
 						<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-							{[0, 1, 2, 3, 4, 5].map((i) => (
-								<ShopCardSkeleton key={i} />
-							))}
+							<ShopCardSkeletons count={6} />
 						</div>
 					) : featured.length === 0 ? (
 						<div className="grid overflow-hidden rounded-(--radius-lg) border border-(--border) bg-(--bg-card) md:grid-cols-[0.85fr_1.15fr]">
