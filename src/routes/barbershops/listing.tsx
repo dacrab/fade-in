@@ -7,10 +7,9 @@ import { useTranslation } from "react-i18next"
 import { z } from "zod"
 import ShopCard from "#/components/ShopCard"
 import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
-import { ShopCardSkeleton, Skeleton } from "#/components/ui/Skeleton"
+import { ShopCardSkeletons, Skeleton } from "#/components/ui/Skeleton"
 import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc } from "../../../convex/_generated/dataModel"
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -61,19 +60,19 @@ function BarbershopsPage() {
 		},
 		{ initialNumItems: PAGE_SIZE },
 	)
-	const shops = results
+	const syncUrl = (next: { q?: string; city?: string; minRating?: number }) =>
+		void navigate({
+			to: "/barbershops/listing",
+			search: (prev: z.infer<typeof searchSchema>) => ({ ...prev, ...next }),
+		})
 
 	const handleSearch = (e: FormEvent) => {
 		e.preventDefault()
 		setDebouncedSearch(search)
-		void navigate({
-			to: "/barbershops/listing",
-			search: (prev: z.infer<typeof searchSchema>) => ({
-				...prev,
-				q: search || undefined,
-				city: city || undefined,
-				minRating: minRating > 0 ? minRating : undefined,
-			}),
+		syncUrl({
+			q: search || undefined,
+			city: city || undefined,
+			minRating: minRating > 0 ? minRating : undefined,
 		})
 	}
 
@@ -83,20 +82,12 @@ function BarbershopsPage() {
 		setMinRating(0)
 		// Keep the URL in sync with the reset filters so a reload
 		// or share does not silently restore them.
-		void navigate({
-			to: "/barbershops/listing",
-			search: (prev: z.infer<typeof searchSchema>) => ({
-				...prev,
-				q: undefined,
-				city: undefined,
-				minRating: undefined,
-			}),
-		})
+		syncUrl({})
 	}
 
 	return (
 		<main className="page-main">
-			<div className="page-container">
+			<div className="page-wrap px-4 py-8 sm:px-6 lg:px-8">
 				<div className="mb-9 border-b border-(--border) pb-7">
 					<p className="eyebrow">{t("nav.barbershops")}</p>
 					<div className="mt-3 flex flex-wrap items-end justify-between gap-4">
@@ -104,7 +95,7 @@ function BarbershopsPage() {
 							{t("barbershops.title")}
 						</h1>
 						<p className="pb-1 text-[13px] text-(--text-muted)">
-							{isLoading ? t("common.loading") : t("barbershops.found", { count: shops.length })}
+							{isLoading ? t("common.loading") : t("barbershops.found", { count: results.length })}
 						</p>
 					</div>
 				</div>
@@ -222,17 +213,15 @@ function BarbershopsPage() {
 				{view === "map" ? (
 					<Suspense fallback={<Skeleton className="h-125 w-full rounded-(--radius-lg)" />}>
 						<MapView
-							shops={shops}
+							shops={results}
 							onShopClick={(slug) => void navigate({ to: "/barbershops/$slug", params: { slug } })}
 						/>
 					</Suspense>
 				) : isLoading ? (
 					<div className="shop-grid">
-						{[0, 1, 2, 3, 4, 5].map((i) => (
-							<ShopCardSkeleton key={i} />
-						))}
+						<ShopCardSkeletons count={6} />
 					</div>
-				) : shops.length === 0 ? (
+				) : results.length === 0 ? (
 					<div className="flex flex-col items-center justify-center rounded-(--radius-lg) border border-(--border) bg-(--bg-card) px-6 py-16 text-center">
 						<span className="font-serif text-5xl font-medium italic text-(--gold)/30">0</span>
 						<p className="mt-5 font-serif text-2xl font-medium tracking-[-0.02em] text-(--text)">
@@ -248,7 +237,7 @@ function BarbershopsPage() {
 				) : (
 					<>
 						<div className="shop-grid">
-							{shops.map((shop: Doc<"barbershops">) => (
+							{results.map((shop) => (
 								<ShopCard key={shop._id} shop={shop} />
 							))}
 						</div>

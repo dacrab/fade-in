@@ -6,6 +6,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DashSkeleton } from "#/components/ui/DashSkeleton"
 import { SkeletonRows } from "#/components/ui/Skeleton"
+import { StarRating } from "#/components/ui/StarRating"
 import { StatCard } from "#/components/ui/StatCard"
 import { StatusDot } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
@@ -93,7 +94,7 @@ function CustomerDashboard() {
 					<section className="card p-5">
 						<h2 className="card-title">{t("dashboard.pastTitle")}</h2>
 						<div className="divide-y divide-(--border)">
-							{past.slice(0, 8).map((appt) => (
+							{past.map((appt) => (
 								<AppointmentRow key={appt._id} appt={appt} />
 							))}
 						</div>
@@ -177,23 +178,7 @@ function AppointmentRow({ appt, showActions }: { appt: CustomerRow; showActions?
 			</div>
 			{showForm && (
 				<div className="ml-14 mb-3 p-3 rounded-lg bg-(--bg-input) border border-(--border) space-y-2">
-					<div className="flex items-center gap-1">
-						{[1, 2, 3, 4, 5].map((star) => (
-							<button
-								key={star}
-								type="button"
-								onClick={() => setRating(star)}
-								className="p-0.5 cursor-pointer"
-								aria-label={`${star} / 5`}
-								aria-pressed={star <= rating}
-							>
-								<Star
-									size={16}
-									className={star <= rating ? "text-(--gold) fill-(--gold)" : "text-(--border-hover)"}
-								/>
-							</button>
-						))}
-					</div>
+					<StarRating rating={rating} onRate={setRating} />
 					<textarea
 						className="input resize-none"
 						rows={2}

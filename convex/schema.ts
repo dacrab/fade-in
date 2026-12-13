@@ -11,9 +11,7 @@ export default defineSchema({
 		role: v.optional(
 			v.union(v.literal("customer"), v.literal("owner"), v.literal("barber"), v.literal("admin")),
 		),
-		avatarUrl: v.optional(v.string()),
 		favoriteShopIds: v.optional(v.array(v.id("barbershops"))),
-		emailVerified: v.optional(v.boolean()),
 	})
 		.index("by_clerkId", ["clerkId"])
 		.index("by_email", ["email"]),
@@ -53,9 +51,7 @@ export default defineSchema({
 		name: v.string(),
 		bio: v.optional(v.string()),
 		specializations: v.array(v.string()),
-		avatarUrl: v.optional(v.string()),
 		userId: v.optional(v.id("users")),
-		workingHours: workingHoursValidator,
 		isActive: v.boolean(),
 	})
 		.index("by_shop_active", ["barbershopId", "isActive"])

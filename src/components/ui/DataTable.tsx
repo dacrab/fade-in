@@ -1,35 +1,31 @@
 import {
 	type ColumnDef,
 	columnFilteringFeature,
-	columnSizingFeature,
 	columnVisibilityFeature,
 	createFilteredRowModel,
-	createPaginatedRowModel,
 	createSortedRowModel,
 	flexRender,
 	globalFilteringFeature,
 	type RowData,
-	rowPaginationFeature,
 	rowSortingFeature,
 	type SortingState,
 	tableFeatures,
 	useTable,
 } from "@tanstack/react-table"
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronsUpDown, ChevronUp } from "lucide-react"
+import { ChevronDown, ChevronsUpDown, ChevronUp } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SkeletonRows } from "./Skeleton"
 
-export const features = tableFeatures({
+// No internal pagination: callers page with Convex load-more over the full
+// data set, and sorting/filtering apply to everything loaded so far.
+const features = tableFeatures({
 	columnFilteringFeature,
+	columnVisibilityFeature,
 	globalFilteringFeature,
 	rowSortingFeature,
-	rowPaginationFeature,
-	columnSizingFeature,
-	columnVisibilityFeature,
 	filteredRowModel: createFilteredRowModel(),
 	sortedRowModel: createSortedRowModel(),
-	paginatedRowModel: createPaginatedRowModel(),
 })
 
 export type TableFeatures = typeof features
@@ -64,7 +60,6 @@ export function DataTable<TData extends RowData & { _id: string }>({
 		state: { sorting, globalFilter },
 		onSortingChange: setSorting,
 		onGlobalFilterChange: setGlobalFilter,
-		initialState: { pagination: { pageIndex: 0, pageSize: 15 } },
 	})
 
 	if (loading) {
@@ -105,7 +100,6 @@ export function DataTable<TData extends RowData & { _id: string }>({
 									<th
 										key={header.id}
 										className="px-4 py-3 text-left text-[10px] font-semibold uppercase tracking-[0.1em] text-(--text-subtle) select-none"
-										style={{ width: header.getSize() }}
 									>
 										{header.isPlaceholder ? null : (
 											<button
@@ -143,34 +137,6 @@ export function DataTable<TData extends RowData & { _id: string }>({
 						))}
 					</tbody>
 				</table>
-			</div>
-			<div className="flex items-center justify-between mt-4 muted-xs">
-				<span>
-					{t("common.page", {
-						page: table.state.pagination.pageIndex + 1,
-						total: table.getPageCount(),
-					})}
-				</span>
-				<div className="flex items-center gap-2">
-					<button
-						type="button"
-						onClick={() => table.previousPage()}
-						disabled={!table.getCanPreviousPage()}
-						aria-label={t("common.previousPage")}
-						className="rounded-(--radius) border border-(--border) p-1.5 transition-colors hover:border-(--border-hover) hover:bg-(--bg-input) disabled:cursor-not-allowed disabled:opacity-30"
-					>
-						<ChevronLeft size={14} />
-					</button>
-					<button
-						type="button"
-						onClick={() => table.nextPage()}
-						disabled={!table.getCanNextPage()}
-						aria-label={t("common.nextPage")}
-						className="rounded-(--radius) border border-(--border) p-1.5 transition-colors hover:border-(--border-hover) hover:bg-(--bg-input) disabled:cursor-not-allowed disabled:opacity-30"
-					>
-						<ChevronRight size={14} />
-					</button>
-				</div>
 			</div>
 		</div>
 	)

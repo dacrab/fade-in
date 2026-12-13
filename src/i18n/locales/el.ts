@@ -7,7 +7,6 @@ const el = {
 		back: "Πίσω",
 		next: "Επόμενο",
 		noData: "Δεν υπάρχουν δεδομένα",
-		page: "Σελίδα {{page}} από {{total}}",
 		search: "Αναζήτηση",
 		filter: "Φίλτρα",
 		reset: "Επαναφορά",
@@ -31,8 +30,6 @@ const el = {
 		addToFavorites: "Προσθήκη στα αγαπημένα",
 		removeFromFavorites: "Αφαίρεση από αγαπημένα",
 		close: "Κλείσιμο",
-		previousPage: "Προηγούμενη σελίδα",
-		nextPage: "Επόμενη σελίδα",
 	},
 
 	days: {
@@ -405,6 +402,7 @@ const el = {
 			imagesTitle: "ΦΩΤΟΓΡΑΦΙΕΣ",
 			addImage: "Προσθήκη φωτογραφίας",
 			removeImage: "Αφαίρεση φωτογραφίας",
+			imageRemoved: "Η φωτογραφία αφαιρέθηκε.",
 			uploading: "Μεταφόρτωση…",
 			uploadFailed: "Η μεταφόρτωση απέτυχε.",
 			locationTitle: "ΤΟΠΟΘΕΣΙΑ",
@@ -530,7 +528,6 @@ const el = {
 		tryAgain: "Δοκιμάστε ξανά",
 		updateStatusFailed: "Αποτυχία ενημέρωσης κατάστασης.",
 		rescheduleFailed: "Αποτυχία αλλαγής ραντεβού.",
-		fillAllFields: "Παρακαλώ συμπληρώστε όλα τα πεδία.",
 		passwordLength: "Ο κωδικός πρέπει να έχει τουλάχιστον 8 χαρακτήρες.",
 		passwordMismatch: "Οι κωδικοί δεν ταιριάζουν.",
 		registrationFailed: "Η εγγραφή απέτυχε. Δοκιμάστε ξανά.",

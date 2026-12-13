@@ -1,8 +1,11 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router"
+import { useQuery } from "convex/react"
 import { BarChart3, Calendar, Check, MessageSquare, Scissors, Settings, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
-import { OWNER_ADMIN_ROLES, useRequireRole } from "#/hooks/useRequireRole"
+import { DashSkeleton } from "#/components/ui/DashSkeleton"
+import { BusinessProvider } from "#/hooks/useBusinessOutlet"
+import { useRequireRole } from "#/hooks/useRequireRole"
+import { api } from "../../convex/_generated/api"
 
 export const Route = createFileRoute("/business")({ component: BusinessLayout })
 
@@ -15,13 +18,20 @@ const NAV_LINK_DEFS = [
 	{ to: "/business/profile", key: "profile", icon: Settings },
 ] as const
 
-const NAV_ITEM = "side-nav-item"
-const NAV_ITEM_ACTIVE = "is-active"
-
 function BusinessLayout() {
 	const { t } = useTranslation()
-	const { user } = useRequireRole(OWNER_ADMIN_ROLES, true)
-	const { shop } = useOwnerShop(Boolean(user))
+	const { user } = useRequireRole(["owner", "admin"], true)
+	const shops = useQuery(api.barbershops.listByOwner, user ? {} : "skip")
+	const shop = shops?.[0]
+	const shopLoading = Boolean(user) && shops === undefined
+
+	if (!user || shopLoading) {
+		return (
+			<div className="flex-1 px-8 py-8">
+				<DashSkeleton className="mx-auto w-full max-w-4xl" />
+			</div>
+		)
+	}
 
 	return (
 		<div className="flex flex-1 flex-col md:flex-row">
@@ -51,7 +61,7 @@ function BusinessLayout() {
 
 				<nav className="space-y-0.5">
 					{NAV_LINK_DEFS.map(({ to, key, icon: Icon }) => (
-						<Link key={to} to={to} className={NAV_ITEM} activeProps={{ className: NAV_ITEM_ACTIVE }}>
+						<Link key={to} to={to} className="side-nav-item" activeProps={{ className: "is-active" }}>
 							<Icon size={15} strokeWidth={1.7} />
 							{t(`business.nav.${key}`)}
 						</Link>
@@ -83,7 +93,9 @@ function BusinessLayout() {
 			</div>
 
 			<div className="min-w-0 flex-1 overflow-auto">
-				<Outlet />
+				<BusinessProvider user={user} shop={shop}>
+					<Outlet />
+				</BusinessProvider>
 			</div>
 		</div>
 	)

@@ -1,6 +1,9 @@
 import { v } from "convex/values"
+import { Resend } from "resend"
 import { internalAction } from "./_generated/server"
-import { sendEmail } from "./lib/email"
+
+const DEFAULT_FROM = "FadeIn <noreply@fadein.app>"
+const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null
 
 export const sendBookingEmail = internalAction({
 	args: {
@@ -15,6 +18,7 @@ export const sendBookingEmail = internalAction({
 		totalPrice: v.number(),
 	},
 	handler: async (_ctx, args) => {
+		if (!resend) return
 		const shop = args.shopName ?? "Barbershop"
 		const customer = args.customerName ?? "there"
 		const confirmed = args.kind === "confirmation"
@@ -28,12 +32,19 @@ export const sendBookingEmail = internalAction({
 			<strong>Total:</strong> €${(args.totalPrice / 100).toFixed(2)}</p>
 			<p>${confirmed ? "See you there!<br>" : ""}— The FadeIn Team</p>`
 
+		// Best-effort email: a delivery failure must not affect the booking, but
+		// log it instead of swallowing it silently.
 		try {
-			await sendEmail(
-				args.to,
-				`${confirmed ? "Booking Confirmed" : "New booking request"} — ${shop}`,
+			const { error } = await resend.emails.send({
+				from: process.env.RESEND_FROM ?? DEFAULT_FROM,
+				to: [args.to],
+				subject: `${confirmed ? "Booking Confirmed" : "New booking request"} — ${shop}`,
 				html,
-			)
+			})
+			if (error) {
+				// biome-ignore lint/suspicious/noConsole: delivery-failure logging for observability
+				console.error(`Resend delivery failed (${error.name}): ${error.message}`)
+			}
 		} catch {
 			// Best-effort email: a delivery failure must not affect the booking.
 		}

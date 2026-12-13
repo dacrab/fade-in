@@ -3,6 +3,7 @@ import { useQuery } from "convex/react"
 import { Building2, ShieldCheck, Star, Users } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Skeleton } from "#/components/ui/Skeleton"
+import { StatCard } from "#/components/ui/StatCard"
 import { api } from "../../../convex/_generated/api"
 import type { Doc } from "../../../convex/_generated/dataModel"
 
@@ -70,15 +71,9 @@ function AdminDashboard() {
 						icon: ShieldCheck,
 					},
 					{ label: t("admin.stats.totalUsers"), value: overview?.totalUsers ?? "—", icon: Users },
-					{ label: t("admin.stats.owners"), value: roleCounts.owner, icon: Star },
-				].map(({ label, value, icon: Icon }) => (
-					<div key={label} className="card p-5">
-						<Icon size={18} className="text-(--gold) mb-2" />
-						<div className="mt-3 font-serif text-[2rem] font-medium leading-none tracking-[-0.03em] text-(--text)">
-							{value}
-						</div>
-						<div className="muted-xs">{label}</div>
-					</div>
+					{ label: t("admin.stats.owners"), value: overview ? roleCounts.owner : "—", icon: Star },
+				].map(({ label, value, icon }) => (
+					<StatCard key={label} icon={icon} value={value} label={label} />
 				))}
 			</div>
 

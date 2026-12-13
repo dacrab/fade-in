@@ -6,24 +6,22 @@ import { useTranslation } from "react-i18next"
 import { SkeletonRows } from "#/components/ui/Skeleton"
 import { StatusDot } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
-import { useAuth } from "#/hooks/useAuth"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useFormatters } from "#/hooks/useFormatters"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { todayIso } from "#/lib/format"
 import type { AppointmentStatus } from "#/types"
-import { WEEK_DAYS } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc, Id } from "../../../convex/_generated/dataModel"
+import type { Id } from "../../../convex/_generated/dataModel"
+import { WEEK_DAYS } from "../../../convex/lib/slots"
 
 export const Route = createFileRoute("/business/appointments")({ component: BusinessAppointments })
 
 function BusinessAppointments() {
 	const { t } = useTranslation()
 	const f = useFormatters()
-	const { user } = useAuth()
 	const [selectedDate, setSelectedDate] = useState(todayIso())
 
-	const { shop } = useOwnerShop(Boolean(user))
+	const { shop } = useBusinessOutlet()
 	const appointments = useQuery(
 		api.appointments.listByShop,
 		shop ? { barbershopId: shop._id, date: selectedDate || undefined } : "skip",
@@ -37,9 +35,9 @@ function BusinessAppointments() {
 			t("errors.updateStatusFailed"),
 		)
 
-	const pending = appointments?.filter((a: Doc<"appointments">) => a.status === "pending") ?? []
-	const confirmed = appointments?.filter((a: Doc<"appointments">) => a.status === "confirmed") ?? []
-	const completed = appointments?.filter((a: Doc<"appointments">) => a.status === "completed") ?? []
+	const pending = appointments?.filter((a) => a.status === "pending") ?? []
+	const confirmed = appointments?.filter((a) => a.status === "confirmed") ?? []
+	const completed = appointments?.filter((a) => a.status === "completed") ?? []
 
 	return (
 		<div className="px-8 py-8">
@@ -92,56 +90,52 @@ function BusinessAppointments() {
 						</div>
 					) : (
 						<div className="divide-y divide-(--border)">
-							{appointments
-								.toSorted((a: Doc<"appointments">, b: Doc<"appointments">) =>
-									a.startTime.localeCompare(b.startTime),
-								)
-								.map((appt: Doc<"appointments">) => (
-									<div key={appt._id} className="flex items-center gap-4 py-3 group">
-										<div className="w-16 shrink-0">
-											<div className="text-sm font-mono font-medium text-(--text)">{appt.startTime}</div>
-											<div className="text-[11px] font-mono text-(--text-subtle)">{appt.endTime}</div>
-										</div>
-										<StatusDot status={appt.status} className="w-2 h-2" />
-										<div className="flex-1 min-w-0">
-											<div className="main-sm truncate">{appt.notes || "—"}</div>
-											<div className="subtle-xs">{f.formatPrice(appt.totalPrice)}</div>
-										</div>
-										<div className="flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-											{appt.status === "pending" && (
-												<>
-													<button
-														type="button"
-														onClick={() => void handleStatus(appt._id, "confirmed")}
-														className="p-1.5 rounded-md bg-(--success)/10 text-(--success) hover:bg-(--success)/20 transition-colors"
-														title={t("business.appointments.confirm")}
-														aria-label={t("business.appointments.confirm")}
-													>
-														<Check size={13} />
-													</button>
-													<button
-														type="button"
-														onClick={() => void handleStatus(appt._id, "cancelled")}
-														className="p-1.5 rounded-md bg-(--error)/10 text-(--error) hover:bg-(--error)/20 transition-colors"
-														title={t("business.appointments.cancel")}
-														aria-label={t("business.appointments.cancel")}
-													>
-														<X size={13} />
-													</button>
-												</>
-											)}
-											{appt.status === "confirmed" && (
+							{appointments.map((appt) => (
+								<div key={appt._id} className="flex items-center gap-4 py-3 group">
+									<div className="w-16 shrink-0">
+										<div className="text-sm font-mono font-medium text-(--text)">{appt.startTime}</div>
+										<div className="text-[11px] font-mono text-(--text-subtle)">{appt.endTime}</div>
+									</div>
+									<StatusDot status={appt.status} className="w-2 h-2" />
+									<div className="flex-1 min-w-0">
+										<div className="main-sm truncate">{appt.notes || "—"}</div>
+										<div className="subtle-xs">{f.formatPrice(appt.totalPrice)}</div>
+									</div>
+									<div className="flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+										{appt.status === "pending" && (
+											<>
 												<button
 													type="button"
-													onClick={() => void handleStatus(appt._id, "completed")}
-													className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-(--border) text-(--text-muted) hover:border-(--gold) hover:text-(--gold) transition-colors"
+													onClick={() => void handleStatus(appt._id, "confirmed")}
+													className="p-1.5 rounded-md bg-(--success)/10 text-(--success) hover:bg-(--success)/20 transition-colors"
+													title={t("business.appointments.confirm")}
+													aria-label={t("business.appointments.confirm")}
 												>
-													{t("business.appointments.complete")}
+													<Check size={13} />
 												</button>
-											)}
-										</div>
+												<button
+													type="button"
+													onClick={() => void handleStatus(appt._id, "cancelled")}
+													className="p-1.5 rounded-md bg-(--error)/10 text-(--error) hover:bg-(--error)/20 transition-colors"
+													title={t("business.appointments.cancel")}
+													aria-label={t("business.appointments.cancel")}
+												>
+													<X size={13} />
+												</button>
+											</>
+										)}
+										{appt.status === "confirmed" && (
+											<button
+												type="button"
+												onClick={() => void handleStatus(appt._id, "completed")}
+												className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-(--border) text-(--text-muted) hover:border-(--gold) hover:text-(--gold) transition-colors"
+											>
+												{t("business.appointments.complete")}
+											</button>
+										)}
 									</div>
-								))}
+								</div>
+							))}
 						</div>
 					)}
 				</div>

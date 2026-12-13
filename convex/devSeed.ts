@@ -399,7 +399,6 @@ export const seedDemo = internalMutation({
 						name: barber.name,
 						bio: barber.bio,
 						specializations: barber.specializations,
-						workingHours: WEEK_HOURS,
 						isActive: true,
 					}),
 				)

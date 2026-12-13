@@ -16,7 +16,7 @@ function HomePage() {
 	const [search, setSearch] = useState("")
 	const [city, setCity] = useState("")
 	const navigate = useNavigate()
-	const featured = useQuery(api.barbershops.getFeatured, { limit: 6 })
+	const featured = useQuery(api.barbershops.getFeatured, {})
 
 	const handleSearch = (e: FormEvent) => {
 		e.preventDefault()

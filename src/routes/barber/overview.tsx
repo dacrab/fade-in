@@ -8,7 +8,7 @@ import { Skeleton, SkeletonRows } from "#/components/ui/Skeleton"
 import { StatCard } from "#/components/ui/StatCard"
 import { StatusDot } from "#/components/ui/StatusBadge"
 import { useFormatters } from "#/hooks/useFormatters"
-import { BARBER_ADMIN_ROLES, useRequireRole } from "#/hooks/useRequireRole"
+import { useRequireRole } from "#/hooks/useRequireRole"
 import { todayIso } from "#/lib/format"
 import { api } from "../../../convex/_generated/api"
 
@@ -19,7 +19,7 @@ type BarberRow = FunctionReturnType<typeof api.appointments.listByBarber>["appoi
 function BarberDashboard() {
 	const { t } = useTranslation()
 	const f = useFormatters()
-	const { user } = useRequireRole(BARBER_ADMIN_ROLES)
+	const { user } = useRequireRole(["barber", "admin"])
 	const [selectedDate, setSelectedDate] = useState(todayIso())
 
 	const barber = useQuery(api.barbers.getByUserId, user ? { userId: user.id } : "skip")
@@ -51,15 +51,19 @@ function BarberDashboard() {
 				</div>
 
 				<div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-					<StatCard icon={Calendar} value={todayAppts.length} label={t("barber.schedule")} />
+					<StatCard
+						icon={Calendar}
+						value={schedule ? todayAppts.length : "—"}
+						label={t("barber.schedule")}
+					/>
 					<StatCard
 						icon={Scissors}
-						value={schedule?.completedCount ?? 0}
+						value={schedule ? schedule.completedCount : "—"}
 						label={t("status.completed")}
 					/>
 					<StatCard
 						icon={DollarSign}
-						value={f.formatPrice(schedule?.earnings ?? 0)}
+						value={schedule ? f.formatPrice(schedule.earnings) : "—"}
 						label={t("barber.earnings")}
 					/>
 				</div>

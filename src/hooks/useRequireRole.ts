@@ -5,11 +5,6 @@ import type { UserRole } from "#/types"
 import { api } from "../../convex/_generated/api"
 import { useAuth, type Viewer } from "./useAuth"
 
-export const ADMIN_ROLES: readonly UserRole[] = ["admin"]
-export const OWNER_ADMIN_ROLES: readonly UserRole[] = ["owner", "admin"]
-export const CUSTOMER_ADMIN_ROLES: readonly UserRole[] = ["customer", "admin"]
-export const BARBER_ADMIN_ROLES: readonly UserRole[] = ["barber", "admin"]
-
 export function useRequireRole(
 	roles: readonly UserRole[],
 	allowShopOwnership = false,

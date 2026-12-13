@@ -7,7 +7,6 @@ const en = {
 		back: "Back",
 		next: "Next",
 		noData: "No data",
-		page: "Page {{page}} of {{total}}",
 		search: "Search",
 		filter: "Filters",
 		reset: "Reset",
@@ -31,8 +30,6 @@ const en = {
 		addToFavorites: "Add to favorites",
 		removeFromFavorites: "Remove from favorites",
 		close: "Close",
-		previousPage: "Previous page",
-		nextPage: "Next page",
 	},
 
 	days: {
@@ -403,6 +400,7 @@ const en = {
 			imagesTitle: "PHOTOS",
 			addImage: "Add photo",
 			removeImage: "Remove photo",
+			imageRemoved: "Photo removed.",
 			uploading: "Uploading…",
 			uploadFailed: "Upload failed.",
 			locationTitle: "LOCATION",
@@ -528,7 +526,6 @@ const en = {
 		tryAgain: "Try again",
 		updateStatusFailed: "Failed to update status.",
 		rescheduleFailed: "Failed to reschedule appointment.",
-		fillAllFields: "Please fill in all fields.",
 		passwordLength: "Password must be at least 8 characters.",
 		passwordMismatch: "Passwords do not match.",
 		registrationFailed: "Registration failed. Please try again.",

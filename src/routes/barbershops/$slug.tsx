@@ -23,10 +23,9 @@ import { StarRating } from "#/components/ui/StarRating"
 import { withToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
 import { todayIso } from "#/lib/format"
-import type { Barber, Barbershop, Review, Service, WeekDay } from "#/types"
-import { PAGE_SIZE, WEEK_DAYS } from "#/types"
+import { type Barbershop, PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import { weekdayOf } from "../../../convex/lib/slots"
+import { WEEK_DAYS, weekdayOf } from "../../../convex/lib/slots"
 
 export const Route = createFileRoute("/barbershops/$slug")({
 	loader: async ({ params }) => {
@@ -119,7 +118,6 @@ interface ShopProfileContentProps {
 	preloadedReviews: Preloaded<typeof api.reviews.listByShop>
 }
 
-// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: large linear JSX view component
 function ShopProfileContent({
 	shop,
 	preloadedServices,
@@ -151,7 +149,7 @@ function ShopProfileContent({
 
 	return (
 		<main className="pb-16">
-			<div className="page-container !pt-6">
+			<div className="page-wrap px-4 pb-8 pt-6 sm:px-6 lg:px-8">
 				<Link to="/barbershops/listing" className="back-link">
 					<ChevronLeft size={14} /> {t("shop.back")}
 				</Link>
@@ -226,23 +224,17 @@ function ShopProfileContent({
 						<section>
 							<div className="mb-5 flex items-baseline justify-between gap-4">
 								<h2 className="display text-[1.9rem] text-(--text)">{t("shop.services")}</h2>
-								{services && services.length > 0 && (
+								{services.length > 0 && (
 									<span className="text-[11px] font-medium uppercase tracking-[0.1em] text-(--text-subtle)">
 										{services.length}
 									</span>
 								)}
 							</div>
-							{!services ? (
-								<div className="space-y-3">
-									{[0, 1, 2].map((i) => (
-										<Skeleton key={i} className="h-16 w-full rounded-(--radius)" />
-									))}
-								</div>
-							) : services.length === 0 ? (
+							{services.length === 0 ? (
 								<p className="muted-sm">{t("shop.noServices")}</p>
 							) : (
 								<div className="divide-y divide-(--border) rounded-(--radius-lg) border border-(--border) bg-(--bg-card)">
-									{services.map((svc: Service) => (
+									{services.map((svc) => (
 										<div
 											key={svc._id}
 											className="group flex items-center justify-between gap-4 px-5 py-4 transition-colors hover:bg-(--bg-input)/40"
@@ -273,29 +265,19 @@ function ShopProfileContent({
 
 						<section>
 							<h2 className="display mb-5 text-[1.9rem] text-(--text)">{t("shop.ourBarbers")}</h2>
-							{!barbers ? (
-								<div className="flex gap-4">
-									{[0, 1, 2].map((i) => (
-										<Skeleton key={i} className="h-40 w-36 flex-shrink-0 rounded-(--radius-lg)" />
-									))}
-								</div>
-							) : barbers.length === 0 ? (
+							{barbers.length === 0 ? (
 								<p className="muted-sm">{t("shop.noBarbers")}</p>
 							) : (
 								<div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
-									{barbers.map((b: Barber) => (
+									{barbers.map((b) => (
 										<div
 											key={b._id}
 											className="flex w-36 flex-shrink-0 flex-col items-center gap-3 rounded-(--radius-lg) border border-(--border) bg-(--bg-card) px-4 py-5 text-center transition-colors hover:border-(--border-hover)"
 										>
 											<div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-[#efe5d8] ring-1 ring-(--gold)/20">
-												{b.avatarUrl ? (
-													<img src={b.avatarUrl} alt={b.name} className="h-full w-full object-cover" />
-												) : (
-													<span className="font-serif text-2xl font-medium text-(--gold)">
-														{b.name.charAt(0)}
-													</span>
-												)}
+												<span className="font-serif text-2xl font-medium text-(--gold)">
+													{b.name.charAt(0)}
+												</span>
 											</div>
 											<div>
 												<div className="text-[13px] font-semibold text-(--text)">{b.name}</div>
@@ -312,21 +294,15 @@ function ShopProfileContent({
 						<section>
 							<div className="mb-6 flex items-baseline gap-4">
 								<h2 className="display text-[1.9rem] text-(--text)">{t("shop.reviewsTitle")}</h2>
-								{reviews && reviews.length > 0 && (
+								{reviews.length > 0 && (
 									<span className="font-serif text-2xl italic text-(--gold)">{shop.rating.toFixed(1)}</span>
 								)}
 							</div>
-							{!reviews ? (
-								<div className="space-y-4">
-									{[0, 1, 2].map((i) => (
-										<Skeleton key={i} className="h-24 w-full rounded-(--radius)" />
-									))}
-								</div>
-							) : reviews.length === 0 ? (
+							{reviews.length === 0 ? (
 								<p className="muted-sm">{t("shop.noReviews")}</p>
 							) : (
 								<div className="divide-y divide-(--border)">
-									{reviews.map((r: Review) => (
+									{reviews.map((r) => (
 										<div key={r._id} className="py-5 first:pt-0 last:pb-0">
 											<div className="mb-2 flex items-center gap-3">
 												<StarRating rating={r.rating} size={12} />
@@ -380,7 +356,7 @@ function ShopProfileContent({
 										<Clock size={13} className="text-(--gold)" /> {t("shop.hours")}
 									</h3>
 									<div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2">
-										{WEEK_DAYS.map((day: WeekDay) => {
+										{WEEK_DAYS.map((day) => {
 											const h = shop.workingHours?.[day]
 											const isToday = day === today
 											return (
@@ -488,7 +464,7 @@ function ShopProfileContent({
 function ShopProfileSkeleton() {
 	return (
 		<main className="pb-16">
-			<div className="page-container !pt-6">
+			<div className="page-wrap px-4 pb-8 pt-6 sm:px-6 lg:px-8">
 				<Skeleton className="h-4 w-40" />
 				<div className="mt-6 flex items-end justify-between gap-6 border-b border-(--border) pb-7">
 					<div className="space-y-4">

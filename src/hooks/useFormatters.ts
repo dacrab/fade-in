@@ -9,7 +9,7 @@ import {
 	formatRelative,
 } from "#/lib/format"
 
-export interface Formatters {
+interface Formatters {
 	formatPrice: (cents: number) => string
 	formatDate: (dateStr: string) => string
 	formatDateShort: (dateStr: string) => string

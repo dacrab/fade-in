@@ -1,13 +1,17 @@
 import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 import { internal } from "./_generated/api"
-import type { Doc } from "./_generated/dataModel"
-import { internalMutation, type MutationCtx, mutation, query } from "./_generated/server"
+import type { Doc, Id, TableNames } from "./_generated/dataModel"
+import {
+	internalMutation,
+	type MutationCtx,
+	mutation,
+	type QueryCtx,
+	query,
+} from "./_generated/server"
 import { getCurrentUser, requireAdmin, requireOwner, requireUser } from "./lib/auth"
-import { MAX_LIST_ROWS } from "./lib/limits"
 import {
 	activeAppointmentsForBarber,
-	activeAppointmentsForShop,
 	assertBookableSlot,
 	assertDurationMatches,
 	DATE_RE,
@@ -16,9 +20,60 @@ import {
 	slotOptionsByBarber,
 } from "./lib/scheduling"
 import { generateSlots, weekdayOf } from "./lib/slots"
-import { MAX_DURATION_MINUTES } from "./validators"
+import { appointmentStatusValidator, MAX_DURATION_MINUTES } from "./validators"
 
 const STALE_PENDING_MS = 24 * 60 * 60 * 1000
+// Bound for admin/owner list reads (those screens are not paginated) so query
+// cost stays predictable as data grows.
+const MAX_LIST_ROWS = 500
+
+/** Shared guards for the slot-availability queries; returns the active shop. */
+async function assertSlotQuery(
+	ctx: QueryCtx,
+	barbershopId: Doc<"barbershops">["_id"],
+	date: string,
+	durationMinutes: number,
+) {
+	if (!DATE_RE.test(date)) throw new ConvexError("Invalid date format")
+	if (durationMinutes < 1 || durationMinutes > MAX_DURATION_MINUTES)
+		throw new ConvexError("Invalid duration")
+	const shop = await ctx.db.get(barbershopId)
+	if (shop?.isActive !== true) throw new ConvexError("Shop is not available")
+	return shop
+}
+
+/** Fetch documents by id into a lookup map, skipping ids with no document. */
+async function byId<T extends TableNames>(
+	ctx: QueryCtx | MutationCtx,
+	ids: readonly Id<T>[],
+): Promise<Map<Id<T>, Doc<T>>> {
+	const docs = await Promise.all(ids.map((id) => ctx.db.get(id)))
+	return new Map(docs.flatMap((doc, i) => (doc ? [[ids[i] as Id<T>, doc] as const] : [])))
+}
+
+async function getByPolarCheckoutId(ctx: MutationCtx, polarCheckoutId: string) {
+	return ctx.db
+		.query("appointments")
+		.withIndex("by_polar_checkout", (q) => q.eq("polarCheckoutId", polarCheckoutId))
+		.unique()
+}
+
+type BookingEmailArgs = {
+	kind: "confirmation" | "newRequest"
+	to: string
+	customerName?: string
+	shopName?: string
+	barberName?: string
+	date: string
+	startTime: string
+	endTime: string
+	totalPrice: number
+}
+
+/** Scheduled so the mutation stays atomic and a retry cannot duplicate the email. */
+async function scheduleBookingEmail(ctx: MutationCtx, args: BookingEmailArgs) {
+	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, args)
+}
 
 export const getAvailableSlots = query({
 	args: {
@@ -28,20 +83,11 @@ export const getAvailableSlots = query({
 		durationMinutes: v.number(),
 	},
 	handler: async (ctx, args) => {
-		if (!DATE_RE.test(args.date)) throw new ConvexError("Invalid date format")
-		if (args.durationMinutes < 1 || args.durationMinutes > MAX_DURATION_MINUTES)
-			throw new ConvexError("Invalid duration")
-
-		const shop = await ctx.db.get(args.barbershopId)
-		if (shop?.isActive !== true) throw new ConvexError("Shop is not available")
+		const shop = await assertSlotQuery(ctx, args.barbershopId, args.date, args.durationMinutes)
 
 		const barber = await ctx.db.get(args.barberId)
 		if (barber?.isActive !== true || barber.barbershopId !== args.barbershopId) return []
-		const { closed, window } = dayWindow(
-			shop.workingHours,
-			barber?.workingHours,
-			weekdayOf(args.date),
-		)
+		const { closed, window } = dayWindow(shop.workingHours, weekdayOf(args.date))
 		if (closed) return []
 
 		const existing = await activeAppointmentsForBarber(ctx, args.barberId, args.date)
@@ -56,12 +102,7 @@ export const getAvailableSlotsForShop = query({
 		durationMinutes: v.number(),
 	},
 	handler: async (ctx, args) => {
-		if (!DATE_RE.test(args.date)) throw new ConvexError("Invalid date format")
-		if (args.durationMinutes < 1 || args.durationMinutes > MAX_DURATION_MINUTES)
-			throw new ConvexError("Invalid duration")
-
-		const shop = await ctx.db.get(args.barbershopId)
-		if (shop?.isActive !== true) throw new ConvexError("Shop is not available")
+		const shop = await assertSlotQuery(ctx, args.barbershopId, args.date, args.durationMinutes)
 
 		const weekday = weekdayOf(args.date)
 		if (shop.workingHours?.[weekday]?.closed) return []
@@ -73,7 +114,11 @@ export const getAvailableSlotsForShop = query({
 					q.eq("barbershopId", args.barbershopId).eq("isActive", true),
 				)
 				.collect(),
-			activeAppointmentsForShop(ctx, args.barbershopId, args.date),
+			ctx.db
+				.query("appointments")
+				.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", args.date))
+				.filter((q) => q.neq(q.field("status"), "cancelled"))
+				.collect(),
 		])
 
 		return slotOptionsByBarber(
@@ -142,11 +187,10 @@ export const create = mutation({
 			createdAt: Date.now(),
 		})
 
-		// Notify the shop owner so they can review the request. Scheduled so the
-		// mutation stays atomic and a retry cannot produce a duplicate email.
+		// Notify the shop owner so they can review the request.
 		const owner = await ctx.db.get(shop.ownerId)
 		if (owner?.email) {
-			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, {
+			await scheduleBookingEmail(ctx, {
 				kind: "newRequest",
 				to: owner.email,
 				customerName: user.name,
@@ -198,23 +242,14 @@ export const sweepStalePending = internalMutation({
 export const removeUnpaidOrphanById = internalMutation({
 	args: { polarCheckoutId: v.string() },
 	handler: async (ctx, args) => {
-		const appt = await ctx.db
-			.query("appointments")
-			.withIndex("by_polar_checkout", (q) => q.eq("polarCheckoutId", args.polarCheckoutId))
-			.unique()
-		await deleteIfUnpaidPending(ctx, appt)
+		await deleteIfUnpaidPending(ctx, await getByPolarCheckoutId(ctx, args.polarCheckoutId))
 	},
 })
 
 export const updateStatus = mutation({
 	args: {
 		id: v.id("appointments"),
-		status: v.union(
-			v.literal("pending"),
-			v.literal("confirmed"),
-			v.literal("completed"),
-			v.literal("cancelled"),
-		),
+		status: appointmentStatusValidator,
 	},
 	handler: async (ctx, args) => {
 		const user = await requireUser(ctx)
@@ -255,16 +290,12 @@ export const listByCustomer = query({
 		])
 		const reviewed = new Set(reviews.map((r) => r.appointmentId))
 
-		const shopIds = [...new Set(appointments.map((a) => a.barbershopId))]
-		const shops = await Promise.all(shopIds.map((id) => ctx.db.get(id)))
-		const shopInfo = new Map(
-			shops.flatMap((shop) => (shop ? [[shop._id, { name: shop.name, slug: shop.slug }]] : [])),
-		)
+		const shops = await byId(ctx, [...new Set(appointments.map((a) => a.barbershopId))])
 
 		const rows = appointments.map((appt) => ({
 			...appt,
-			shopName: shopInfo.get(appt.barbershopId)?.name ?? "—",
-			shopSlug: shopInfo.get(appt.barbershopId)?.slug ?? "",
+			shopName: shops.get(appt.barbershopId)?.name ?? "—",
+			shopSlug: shops.get(appt.barbershopId)?.slug ?? "",
 			hasReview: reviewed.has(appt._id),
 		}))
 		const upcoming = rows.filter((a) => a.status === "pending" || a.status === "confirmed")
@@ -278,7 +309,8 @@ export const listByCustomer = query({
 				cancelled: rows.filter((a) => a.status === "cancelled").length,
 			},
 			upcoming,
-			past,
+			// Dashboard shows only the most recent past visits; counts above cover all rows.
+			past: past.slice(0, 8),
 		}
 	},
 })
@@ -292,18 +324,18 @@ export const listByShop = query({
 		await requireOwner(ctx, args.barbershopId)
 
 		const date = args.date
-		if (date) {
-			return ctx.db
-				.query("appointments")
-				.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", date))
-				.order("desc")
-				.take(MAX_LIST_ROWS)
-		}
-		return ctx.db
-			.query("appointments")
-			.withIndex("by_shop", (q) => q.eq("barbershopId", args.barbershopId))
-			.order("desc")
-			.take(MAX_LIST_ROWS)
+		const rows = date
+			? await ctx.db
+					.query("appointments")
+					.withIndex("by_shop_date", (q) => q.eq("barbershopId", args.barbershopId).eq("date", date))
+					.take(MAX_LIST_ROWS)
+			: await ctx.db
+					.query("appointments")
+					.withIndex("by_shop", (q) => q.eq("barbershopId", args.barbershopId))
+					.take(MAX_LIST_ROWS)
+
+		// Chronological by day and start time; `take` returns a fresh array.
+		return rows.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
 	},
 })
 
@@ -337,12 +369,10 @@ export const listByBarber = query({
 
 		// `take` returns a fresh array, so an in-place sort is safe here.
 		const sorted = appointments.sort((a, b) => a.startTime.localeCompare(b.startTime))
-		const shopIds = [...new Set(sorted.map((a) => a.barbershopId))]
-		const shops = await Promise.all(shopIds.map((id) => ctx.db.get(id)))
-		const shopNames = new Map(shops.flatMap((shop) => (shop ? [[shop._id, shop.name]] : [])))
+		const shops = await byId(ctx, [...new Set(sorted.map((a) => a.barbershopId))])
 		const rows = sorted.map((appt) => ({
 			...appt,
-			shopName: shopNames.get(appt.barbershopId) ?? "—",
+			shopName: shops.get(appt.barbershopId)?.name ?? "—",
 		}))
 		const completed = rows.filter((a) => a.status === "completed")
 
@@ -360,10 +390,7 @@ export const confirmFromCheckout = internalMutation({
 		polarCheckoutId: v.string(),
 	},
 	handler: async (ctx, args) => {
-		const appt = await ctx.db
-			.query("appointments")
-			.withIndex("by_polar_checkout", (q) => q.eq("polarCheckoutId", args.polarCheckoutId))
-			.unique()
+		const appt = await getByPolarCheckoutId(ctx, args.polarCheckoutId)
 		// A checkout whose appointment is gone (swept as stale, or created
 		// outside this app) must still be acknowledged: Polar retries any
 		// non-2xx response, so throwing here would retry forever. Log it instead,
@@ -383,9 +410,7 @@ export const confirmFromCheckout = internalMutation({
 			ctx.db.get(appt.barberId),
 		])
 		if (customer?.email) {
-			// Scheduled so the mutation stays atomic: network I/O never runs inside
-			// the transaction and a retry cannot produce a duplicate email.
-			await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, {
+			await scheduleBookingEmail(ctx, {
 				kind: "confirmation",
 				to: customer.email,
 				customerName: customer.name,
@@ -512,17 +537,14 @@ export const listAllWithDetails = query({
 		const appts = page.page
 
 		// Resolve each referenced entity once instead of once per appointment.
-		const shopIds = [...new Set(appts.map((a) => a.barbershopId))]
-		const barberIds = [...new Set(appts.map((a) => a.barberId))]
-		const customerIds = [...new Set(appts.map((a) => a.customerId))]
 		const [shops, barbers, customers] = await Promise.all([
-			Promise.all(shopIds.map((id) => ctx.db.get(id))),
-			Promise.all(barberIds.map((id) => ctx.db.get(id))),
-			Promise.all(customerIds.map((id) => ctx.db.get(id))),
+			byId(ctx, [...new Set(appts.map((a) => a.barbershopId))]),
+			byId(ctx, [...new Set(appts.map((a) => a.barberId))]),
+			byId(ctx, [...new Set(appts.map((a) => a.customerId))]),
 		])
-		const shopNames = new Map(shops.map((s) => [s?._id, s?.name]))
-		const barberNames = new Map(barbers.map((b) => [b?._id, b?.name]))
-		const customerNames = new Map(customers.map((c) => [c?._id, c?.name]))
+		const shopNames = new Map([...shops].map(([id, s]) => [id, s.name]))
+		const barberNames = new Map([...barbers].map(([id, b]) => [id, b.name]))
+		const customerNames = new Map([...customers].map(([id, c]) => [id, c.name]))
 
 		return {
 			...page,

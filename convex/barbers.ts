@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import { type MutationCtx, mutation, query } from "./_generated/server"
-import { requireOwner, requireUser } from "./lib/auth"
-import { definedPatch, workingHoursValidator } from "./validators"
+import { requireOwner } from "./lib/auth"
+import { definedPatch } from "./validators"
 
 async function resolveAccountUser(ctx: MutationCtx, email?: string) {
 	const normalized = email?.trim()
@@ -15,14 +15,6 @@ async function resolveAccountUser(ctx: MutationCtx, email?: string) {
 	if (user.role === "customer") await ctx.db.patch(user._id, { role: "barber" })
 	return user
 }
-
-export const getById = query({
-	args: { id: v.id("barbers") },
-	handler: async (ctx, args) => {
-		await requireUser(ctx)
-		return ctx.db.get(args.id)
-	},
-})
 
 export const listByShop = query({
 	args: { barbershopId: v.id("barbershops") },
@@ -50,9 +42,7 @@ export const create = mutation({
 		name: v.string(),
 		bio: v.optional(v.string()),
 		specializations: v.optional(v.array(v.string())),
-		avatarUrl: v.optional(v.string()),
 		accountEmail: v.optional(v.string()),
-		workingHours: workingHoursValidator,
 	},
 	handler: async (ctx, args) => {
 		await requireOwner(ctx, args.barbershopId)
@@ -75,9 +65,7 @@ export const update = mutation({
 		name: v.optional(v.string()),
 		bio: v.optional(v.string()),
 		specializations: v.optional(v.array(v.string())),
-		avatarUrl: v.optional(v.string()),
 		accountEmail: v.optional(v.string()),
-		workingHours: workingHoursValidator,
 		isActive: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {

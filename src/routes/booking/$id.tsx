@@ -24,7 +24,6 @@ import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
 import { isOwnerOrAdmin, parseId } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc } from "../../../convex/_generated/dataModel"
 
 const searchSchema = z.object({
 	payment: z.enum(["success", "canceled"]).optional(),
@@ -79,7 +78,7 @@ function BookingPage() {
 	// Invalid IDs (e.g. /booking/garbage) skip the query and render not-found
 	// instead of leaving the Convex client erroring forever behind a spinner.
 	const details = useQuery(api.appointments.getBookingDetails, parsedId ? { id: parsedId } : "skip")
-	const appointment = details?.appointment
+	const appt = details?.appointment
 	const shop = details?.shop
 	const services = details?.services
 	const barber = details?.barber
@@ -127,23 +126,18 @@ function BookingPage() {
 	}
 
 	const isLoading = parsedId !== null && details === undefined
-	const appt = appointment ?? null
-
-	const selectedServices = services ?? []
 
 	const StatusIcon = appt ? STATUS_ICON[appt.status] : Clock
 
+	const ownerAdmin = isOwnerOrAdmin(user)
 	const isCustomer = appt?.customerId === user?.id
-	const isShopOwner = isOwnerOrAdmin(user) && shop?.ownerId === user?.id
+	const isShopOwner = ownerAdmin && shop?.ownerId === user?.id
 	const canReschedule = isCustomer || isShopOwner
 
 	return (
 		<main className="page-main">
 			<div className="page-wrap max-w-3xl px-5 py-10 md:px-8 md:py-14">
-				<Link
-					to={isOwnerOrAdmin(user) ? "/business/appointments" : "/dashboard/overview"}
-					className="back-link"
-				>
+				<Link to={ownerAdmin ? "/business/appointments" : "/dashboard/overview"} className="back-link">
 					<ArrowLeft size={14} />
 					{t("common.back")}
 				</Link>
@@ -217,11 +211,11 @@ function BookingPage() {
 							</div>
 
 							<div className="grid gap-6 p-6 md:grid-cols-2 md:p-8">
-								{selectedServices.length > 0 && (
+								{services && services.length > 0 && (
 									<div>
 										<p className="detail-label">{t("booking.summaryFields.services")}</p>
 										<div className="mt-2 flex flex-wrap gap-1.5">
-											{selectedServices.map((s: Doc<"services">) => (
+											{services.map((s) => (
 												<span
 													key={s._id}
 													className="rounded-(--radius-sm) border border-(--gold)/15 bg-(--gold)/7 px-2 py-1 text-[11.5px] font-medium text-(--gold)"
@@ -306,6 +300,7 @@ function BookingPage() {
 											min={minDate}
 											value={rescheduleValues.date}
 											onChange={(e) => setRescheduleField("date")(e.target.value)}
+											required
 										/>
 									</div>
 									<div className="grid grid-cols-2 gap-4">
@@ -319,6 +314,7 @@ function BookingPage() {
 												className="input"
 												value={rescheduleValues.startTime}
 												onChange={(e) => setRescheduleField("startTime")(e.target.value)}
+												required
 											/>
 										</div>
 										<div>
@@ -331,6 +327,7 @@ function BookingPage() {
 												className="input"
 												value={rescheduleValues.endTime}
 												onChange={(e) => setRescheduleField("endTime")(e.target.value)}
+												required
 											/>
 										</div>
 									</div>

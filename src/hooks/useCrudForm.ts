@@ -1,4 +1,4 @@
-import type { FormEvent } from "react"
+import type { ChangeEvent, FormEvent } from "react"
 import { useState } from "react"
 import { withToast } from "#/components/ui/Toast"
 
@@ -38,10 +38,16 @@ export function useCrudForm<TForm, TId>({
 	}
 
 	const toggleForm = () => {
-		const next = !showForm
-		reset()
-		setShowForm(next)
+		setForm(empty)
+		setEditId(null)
+		setShowForm((v) => !v)
 	}
+
+	/** Curried onChange handler for a text-like field (all CRUD form fields are strings). */
+	const setField =
+		<K extends keyof TForm>(field: K) =>
+		(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
+			setForm((prev) => ({ ...prev, [field]: e.target.value as TForm[K] }))
 
 	const edit = (id: TId, draft: TForm) => {
 		setForm(draft)
@@ -61,5 +67,16 @@ export function useCrudForm<TForm, TId>({
 
 	const removeRecord = (id: TId) => withToast(() => remove(id), messages.removed, messages.failed)
 
-	return { form, setForm, showForm, editId, saving, toggleForm, edit, submit, removeRecord, reset }
+	return {
+		form,
+		setField,
+		showForm,
+		editId,
+		saving,
+		toggleForm,
+		edit,
+		submit,
+		removeRecord,
+		reset,
+	}
 }

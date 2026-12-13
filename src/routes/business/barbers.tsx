@@ -4,9 +4,8 @@ import { useTranslation } from "react-i18next"
 import { CrudListPage } from "#/components/ui/CrudListPage"
 import { FormActions } from "#/components/ui/FormActions"
 import { RowActions } from "#/components/ui/RowActions"
-import { useAuth } from "#/hooks/useAuth"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useCrudForm } from "#/hooks/useCrudForm"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 
@@ -22,9 +21,7 @@ const EMPTY: BarberForm = { name: "", bio: "", specializations: "", accountEmail
 
 function BusinessBarbers() {
 	const { t } = useTranslation()
-	const { user } = useAuth()
-
-	const { shop } = useOwnerShop(Boolean(user))
+	const { shop } = useBusinessOutlet()
 	const barbers = useQuery(api.barbers.listByShop, shop ? { barbershopId: shop._id } : "skip")
 
 	const createBarber = useMutation(api.barbers.create)
@@ -74,7 +71,7 @@ function BusinessBarbers() {
 							className="input"
 							placeholder={t("business.barbers.namePlaceholder")}
 							value={crud.form.name}
-							onChange={(e) => crud.setForm((f) => ({ ...f, name: e.target.value }))}
+							onChange={crud.setField("name")}
 							required
 						/>
 					</div>
@@ -87,7 +84,7 @@ function BusinessBarbers() {
 							className="input"
 							placeholder={t("business.barbers.specializationsPlaceholder")}
 							value={crud.form.specializations}
-							onChange={(e) => crud.setForm((f) => ({ ...f, specializations: e.target.value }))}
+							onChange={crud.setField("specializations")}
 						/>
 					</div>
 					<div>
@@ -100,7 +97,7 @@ function BusinessBarbers() {
 							className="input"
 							placeholder={t("business.barbers.accountEmailPlaceholder")}
 							value={crud.form.accountEmail}
-							onChange={(e) => crud.setForm((f) => ({ ...f, accountEmail: e.target.value }))}
+							onChange={crud.setField("accountEmail")}
 						/>
 						<p className="field-hint">{t("business.barbers.accountEmailHint")}</p>
 					</div>
@@ -114,7 +111,7 @@ function BusinessBarbers() {
 							rows={2}
 							placeholder={t("business.barbers.bioPlaceholder")}
 							value={crud.form.bio}
-							onChange={(e) => crud.setForm((f) => ({ ...f, bio: e.target.value }))}
+							onChange={crud.setField("bio")}
 						/>
 					</div>
 					<FormActions

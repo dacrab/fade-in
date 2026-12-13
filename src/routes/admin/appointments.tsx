@@ -104,24 +104,16 @@ function AdminAppointments() {
 			<div className="page-wrap max-w-6xl">
 				<h1 className="page-title mb-6">{t("admin.appointments.title")}</h1>
 
-				{status === "LoadingFirstPage" ? (
-					<DataTable columns={columns} data={[]} loading loadingRows={6} />
-				) : data.length === 0 ? (
-					<div className="empty-state">
-						<Calendar size={36} className="mx-auto mb-3 opacity-30" />
-						<p className="text-sm">{t("admin.appointments.noAppointments")}</p>
-					</div>
-				) : (
-					<>
-						<DataTable
-							columns={columns}
-							data={data}
-							searchable
-							searchPlaceholder={t("admin.appointments.colCustomer")}
-						/>
-						<LoadMoreButton status={status} loadMore={loadMore} />
-					</>
-				)}
+				<DataTable
+					columns={columns}
+					data={data}
+					loading={status === "LoadingFirstPage"}
+					loadingRows={6}
+					searchable
+					searchPlaceholder={t("admin.appointments.colCustomer")}
+					emptyMessage={t("admin.appointments.noAppointments")}
+				/>
+				<LoadMoreButton status={status} loadMore={loadMore} />
 			</div>
 		</main>
 	)

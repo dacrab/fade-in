@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
-import type { Barber, Barbershop, Service } from "#/types"
+import type { Barbershop } from "#/types"
 import { api } from "../../convex/_generated/api"
 import type { Doc, Id } from "../../convex/_generated/dataModel"
 import { addMinutes } from "../../convex/lib/slots"
@@ -208,7 +208,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 							) : services.length === 0 ? (
 								<p className="subtle-sm">{t("booking.noServices")}</p>
 							) : (
-								services.map((svc: Service) => {
+								services.map((svc) => {
 									const selected = selectedServices.includes(svc._id)
 									return (
 										<button
@@ -267,7 +267,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 											</div>
 										)}
 									</button>
-									{barbers.map((b: Barber) => {
+									{barbers.map((b) => {
 										const selected = !anyBarber && selectedBarber === b._id
 										return (
 											<button
@@ -282,15 +282,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 												className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
 											>
 												<div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-(--gold)/10 text-(--gold)">
-													{b.avatarUrl ? (
-														<img
-															src={b.avatarUrl}
-															alt={b.name}
-															className="w-full h-full object-cover rounded-full"
-														/>
-													) : (
-														<span className="text-sm font-semibold">{b.name.charAt(0)}</span>
-													)}
+													<span className="text-sm font-semibold">{b.name.charAt(0)}</span>
 												</div>
 												<div className="flex-1">
 													<div className="strong-sm">{b.name}</div>

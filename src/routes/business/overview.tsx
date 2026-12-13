@@ -2,15 +2,12 @@ import { createFileRoute, Link } from "@tanstack/react-router"
 import { useQuery } from "convex/react"
 import { PlusCircle, Scissors } from "lucide-react"
 import { useTranslation } from "react-i18next"
-import { DashSkeleton } from "#/components/ui/DashSkeleton"
 import { Skeleton, SkeletonRows } from "#/components/ui/Skeleton"
-import { useAuth } from "#/hooks/useAuth"
+import { AppointmentStatusBadge } from "#/components/ui/StatusBadge"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useFormatters } from "#/hooks/useFormatters"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { todayIso } from "#/lib/format"
-import { STATUS_BADGE } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc } from "../../../convex/_generated/dataModel"
 
 export const Route = createFileRoute("/business/overview")({ component: BusinessDashboard })
 
@@ -18,9 +15,7 @@ export const Route = createFileRoute("/business/overview")({ component: Business
 function BusinessDashboard() {
 	const { t } = useTranslation()
 	const f = useFormatters()
-	const { user } = useAuth()
-
-	const { shop, isLoading } = useOwnerShop(Boolean(user))
+	const { user, shop } = useBusinessOutlet()
 
 	const todayStr = todayIso()
 	const todayAppts = useQuery(
@@ -33,13 +28,6 @@ function BusinessDashboard() {
 		shop ? { barbershopId: shop._id, paginationOpts: { cursor: null, numItems: 3 } } : "skip",
 	)
 	const reviews = reviewsResult?.page
-
-	if (!user || isLoading)
-		return (
-			<div className="px-8 py-8 flex items-center justify-center flex-1">
-				<DashSkeleton className="w-full max-w-4xl px-8" />
-			</div>
-		)
 
 	if (!shop) {
 		return (
@@ -115,28 +103,20 @@ function BusinessDashboard() {
 					<p className="subtle-sm py-4">{t("business.noToday")}</p>
 				) : (
 					<div className="divide-y divide-(--border)">
-						{todayAppts
-							.toSorted((a: Doc<"appointments">, b: Doc<"appointments">) =>
-								a.startTime.localeCompare(b.startTime),
-							)
-							.map((appt: Doc<"appointments">) => (
-								<div key={appt._id} className="flex items-center gap-4 py-3">
-									<span className="font-mono text-sm font-medium text-(--gold) w-12">{appt.startTime}</span>
-									<div className="flex-1 min-w-0">
-										<div className="muted-sm truncate">
-											{appt.notes ?? t("business.defaultAppointmentNote")}
-										</div>
-										<div className="subtle-xs">
-											{appt.endTime} · {f.formatPrice(appt.totalPrice)}
-										</div>
+						{todayAppts.map((appt) => (
+							<div key={appt._id} className="flex items-center gap-4 py-3">
+								<span className="font-mono text-sm font-medium text-(--gold) w-12">{appt.startTime}</span>
+								<div className="flex-1 min-w-0">
+									<div className="muted-sm truncate">
+										{appt.notes ?? t("business.defaultAppointmentNote")}
 									</div>
-									<span
-										className={`text-[10px] px-2 py-0.5 rounded-(--radius-sm) ${STATUS_BADGE[appt.status]}`}
-									>
-										{t(`status.${appt.status}`)}
-									</span>
+									<div className="subtle-xs">
+										{appt.endTime} · {f.formatPrice(appt.totalPrice)}
+									</div>
 								</div>
-							))}
+								<AppointmentStatusBadge status={appt.status} />
+							</div>
+						))}
 					</div>
 				)}
 			</div>
@@ -207,7 +187,7 @@ function BusinessDashboard() {
 					<p className="subtle-sm">{t("business.noReviewsYet")}</p>
 				) : (
 					<div className="space-y-3">
-						{reviews.map((r: Doc<"reviews">) => (
+						{reviews.map((r) => (
 							<div key={r._id} className="border-b border-(--border) pb-3 last:border-0 last:pb-0">
 								<div className="flex items-center gap-2 mb-1">
 									<span className="text-sm font-medium text-(--gold)">{r.rating.toFixed(1)}</span>

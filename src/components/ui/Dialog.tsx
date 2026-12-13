@@ -2,7 +2,6 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog"
 import { X } from "lucide-react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import { cn } from "#/lib/cn"
 
 export const Dialog = BaseDialog.Root
 
@@ -17,10 +16,7 @@ export function DialogContent({
 		<BaseDialog.Portal>
 			<BaseDialog.Backdrop className="fixed inset-0 z-50 bg-[#191512]/45 backdrop-blur-[2px]" />
 			<BaseDialog.Popup
-				className={cn(
-					"fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-(--radius-lg) border border-(--border) bg-(--bg-card) shadow-[var(--shadow-md)]",
-					className,
-				)}
+				className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-(--radius-lg) border border-(--border) bg-(--bg-card) shadow-[var(--shadow-md)] ${className ?? ""}`}
 			>
 				{children}
 			</BaseDialog.Popup>
@@ -55,7 +51,7 @@ export function DialogHeader({
 export function DialogTitle({ children, className }: { children: ReactNode; className?: string }) {
 	return (
 		<BaseDialog.Title
-			className={cn("font-serif text-xl font-medium text-(--text) tracking-[-0.02em]", className)}
+			className={`font-serif text-xl font-medium text-(--text) tracking-[-0.02em] ${className ?? ""}`}
 		>
 			{children}
 		</BaseDialog.Title>
@@ -70,7 +66,7 @@ export function DialogDescription({
 	className?: string
 }) {
 	return (
-		<BaseDialog.Description className={cn("muted-sm leading-relaxed", className)}>
+		<BaseDialog.Description className={`muted-sm leading-relaxed ${className ?? ""}`}>
 			{children}
 		</BaseDialog.Description>
 	)

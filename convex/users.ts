@@ -41,10 +41,10 @@ export const ensureCurrentUser = mutation({
 		}
 		const newId = await ctx.db.insert("users", {
 			clerkId,
-			email: identity.email ?? "",
+			// Lowercased once here so the by_email lookup (barber linking) matches.
+			email: (identity.email ?? "").toLowerCase(),
 			name: identity.name ?? identity.email ?? "",
 			role: args.role ?? "customer",
-			avatarUrl: identity.pictureUrl ?? undefined,
 		})
 		const created = await ctx.db.get(newId)
 		if (!created) throw new ConvexError("Failed to create user")

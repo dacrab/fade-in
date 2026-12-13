@@ -58,10 +58,6 @@ function RegisterPage() {
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: sequential validation steps
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault()
-		if (!(name && email && password)) {
-			showToast(t("errors.fillAllFields"), "error")
-			return
-		}
 		if (password.length < 8) {
 			showToast(t("errors.passwordLength"), "error")
 			return
@@ -96,6 +92,8 @@ function RegisterPage() {
 				}
 				showToast(t("auth.accountCreated"), "success")
 				void router.navigate({ to: role === "owner" ? "/business/overview" : "/dashboard/overview" })
+			} else {
+				showToast(t("errors.registrationFailed"), "error")
 			}
 		} catch {
 			showToast(t("errors.registrationFailed"), "error")

@@ -4,15 +4,11 @@ import { PlusCircle, Save, X } from "lucide-react"
 import type { ChangeEvent, FormEvent } from "react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { DashSkeleton } from "#/components/ui/DashSkeleton"
 import { showToast, withToast } from "#/components/ui/Toast"
-import { useAuth } from "#/hooks/useAuth"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
-import type { WeekDay, WorkingHoursForm } from "#/types"
-import { WEEK_DAYS } from "#/types"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { api } from "../../../convex/_generated/api"
 import type { Doc, Id } from "../../../convex/_generated/dataModel"
-import { SLOT_CONFIG } from "../../../convex/lib/slots"
+import { SLOT_CONFIG, WEEK_DAYS, type WeekDay } from "../../../convex/lib/slots"
 import { slugify } from "../../../convex/lib/slug"
 
 export const Route = createFileRoute("/business/profile")({ component: BusinessProfile })
@@ -51,17 +47,12 @@ const DEFAULT_DAY = {
 	closed: false,
 }
 
+type WorkingHoursForm = Record<WeekDay, { open: string; close: string; closed: boolean }>
+
 function hoursFor(wh: Doc<"barbershops">["workingHours"]): WorkingHoursForm {
-	const day = (d: WeekDay) => ({ ...(wh?.[d] ?? DEFAULT_DAY) })
-	return {
-		monday: day("monday"),
-		tuesday: day("tuesday"),
-		wednesday: day("wednesday"),
-		thursday: day("thursday"),
-		friday: day("friday"),
-		saturday: day("saturday"),
-		sunday: day("sunday"),
-	}
+	return Object.fromEntries(
+		WEEK_DAYS.map((d) => [d, { ...(wh?.[d] ?? DEFAULT_DAY) }]),
+	) as WorkingHoursForm
 }
 
 // Empty or non-numeric coordinate inputs are omitted from the payload so the
@@ -75,14 +66,12 @@ function coord(value: string): number | undefined {
 
 function BusinessProfile() {
 	const { t } = useTranslation()
-	const { user } = useAuth()
 	const router = useRouter()
+	const { shop } = useBusinessOutlet()
 
 	const [form, setForm] = useState(EMPTY)
 	const set = (key: keyof ShopForm) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
 		setForm((prev) => ({ ...prev, [key]: e.target.value }))
-
-	const { shop, isLoading } = useOwnerShop(Boolean(user))
 	const [hours, setHours] = useState<WorkingHoursForm>(() => hoursFor(undefined))
 	const [saving, setSaving] = useState(false)
 
@@ -145,7 +134,6 @@ function BusinessProfile() {
 
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault()
-		if (!user) return
 		if (!hoursValid) {
 			showToast(t("business.profile.hoursInvalid"), "error")
 			return
@@ -178,16 +166,6 @@ function BusinessProfile() {
 		if (result.ok && !shop) {
 			void router.navigate({ to: "/business/overview" })
 		}
-	}
-
-	if (isLoading) {
-		return (
-			<div className="px-8 py-8">
-				<div className="max-w-2xl mx-auto px-6 py-8">
-					<DashSkeleton className="w-full" />
-				</div>
-			</div>
-		)
 	}
 
 	return (
@@ -395,7 +373,13 @@ function BusinessProfile() {
 											/>
 											<button
 												type="button"
-												onClick={() => void removeImage({ id: shop._id, url })}
+												onClick={() =>
+													void withToast(
+														() => removeImage({ id: shop._id, url }),
+														t("business.profile.imageRemoved"),
+														t("errors.shopFailed"),
+													)
+												}
 												aria-label={t("business.profile.removeImage")}
 												title={t("business.profile.removeImage")}
 												className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-5 h-5 rounded-full bg-(--bg-card) border border-(--border) text-(--text-muted) hover:text-(--text)"

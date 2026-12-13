@@ -39,11 +39,8 @@ function ProfilePage() {
 	return (
 		<main className="page-main">
 			<div className="page-wrap max-w-lg py-8">
-				<Link
-					to="/dashboard/overview"
-					className="inline-flex items-center gap-1.5 muted-xs hover:text-(--text) mb-4"
-				>
-					<ArrowLeft size={12} /> {t("nav.dashboard")}
+				<Link to="/dashboard/overview" className="back-link mb-4">
+					<ArrowLeft size={14} /> {t("nav.dashboard")}
 				</Link>
 				<h1 className="page-title mb-6">{t("dashboard.profileTitle")}</h1>
 

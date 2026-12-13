@@ -111,7 +111,7 @@ button, [role="button"], a, select, summary { cursor: pointer; }
 html { background-color: var(--bg); color: var(--text); scroll-behavior: smooth; }
 body {
   margin: 0;
-  font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: var(--font-sans);
   background-color: var(--bg);
   color: var(--text);
   min-height: 100vh;
@@ -538,13 +538,6 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .search-field-input::placeholder { color: var(--text-subtle); }
 
-.page-container {
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
-@media (min-width: 640px) { .page-container { padding-inline: 1.5rem; } }
-@media (min-width: 1024px) { .page-container { padding-inline: 2rem; } }
 .empty-text {
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -584,10 +577,6 @@ h1, h2, h3 { text-wrap: balance; }
   border: 1px solid var(--border) !important;
 }
 [data-base-ui-menu-popup] {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border) !important;
-}
-[data-base-ui-select-popup] {
   background: var(--bg-card) !important;
   border: 1px solid var(--border) !important;
 }

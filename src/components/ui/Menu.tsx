@@ -1,6 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu"
 import type { ReactElement, ReactNode } from "react"
-import { cn } from "#/lib/cn"
 
 type MenuItem =
 	| { id: string; separator: true }
@@ -32,10 +31,11 @@ export function Menu({ trigger, items }: MenuProps) {
 								<BaseMenu.Item
 									key={item.id}
 									onClick={item.onClick}
-									className={cn(
-										"flex cursor-pointer items-center gap-2.5 rounded-(--radius) px-3 py-2.5 text-[13px] font-medium text-(--text-muted) transition-colors hover:bg-(--bg-input) hover:text-(--text)",
-										item.danger && "text-(--error) hover:text-(--error) hover:bg-(--error)/5",
-									)}
+									className={`flex cursor-pointer items-center gap-2.5 rounded-(--radius) px-3 py-2.5 text-[13px] font-medium transition-colors ${
+										item.danger
+											? "text-(--error) hover:text-(--error) hover:bg-(--error)/5"
+											: "text-(--text-muted) hover:bg-(--bg-input) hover:text-(--text)"
+									}`}
 								>
 									{item.icon && <span className="flex-shrink-0 opacity-70">{item.icon}</span>}
 									{item.label}

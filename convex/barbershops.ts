@@ -34,42 +34,43 @@ export const list = query({
 			return searchQuery.paginate(args.paginationOpts)
 		}
 
-		const getBaseQuery = () => {
-			if (city) {
-				if (minRating !== undefined) {
-					return ctx.db
-						.query("barbershops")
-						.withIndex("by_city_active_rating", (q) =>
-							q.eq("city", city).eq("isActive", true).gte("rating", minRating),
-						)
-						.order("desc")
-				}
-				return ctx.db
-					.query("barbershops")
-					.withIndex("by_city_active", (q) => q.eq("city", city).eq("isActive", true))
-			}
+		if (city) {
 			if (minRating !== undefined) {
 				return ctx.db
 					.query("barbershops")
-					.withIndex("by_active_rating", (q) => q.eq("isActive", true).gte("rating", minRating))
+					.withIndex("by_city_active_rating", (q) =>
+						q.eq("city", city).eq("isActive", true).gte("rating", minRating),
+					)
 					.order("desc")
+					.paginate(args.paginationOpts)
 			}
-			return ctx.db.query("barbershops").withIndex("by_active", (q) => q.eq("isActive", true))
+			return ctx.db
+				.query("barbershops")
+				.withIndex("by_city_active", (q) => q.eq("city", city).eq("isActive", true))
+				.paginate(args.paginationOpts)
 		}
-
-		return getBaseQuery().paginate(args.paginationOpts)
+		if (minRating !== undefined) {
+			return ctx.db
+				.query("barbershops")
+				.withIndex("by_active_rating", (q) => q.eq("isActive", true).gte("rating", minRating))
+				.order("desc")
+				.paginate(args.paginationOpts)
+		}
+		return ctx.db
+			.query("barbershops")
+			.withIndex("by_active", (q) => q.eq("isActive", true))
+			.paginate(args.paginationOpts)
 	},
 })
 
 export const getFeatured = query({
-	args: { limit: v.optional(v.number()) },
-	handler: async (ctx, args) => {
-		const limit = Math.min(Math.max(Math.floor(args.limit ?? 6), 1), 50)
+	args: {},
+	handler: async (ctx) => {
 		return ctx.db
 			.query("barbershops")
 			.withIndex("by_active_verified_rating", (q) => q.eq("isActive", true).eq("isVerified", true))
 			.order("desc")
-			.take(limit)
+			.take(6)
 	},
 })
 
@@ -81,11 +82,6 @@ export const getBySlug = query({
 			.withIndex("by_slug", (q) => q.eq("slug", args.slug))
 			.first()
 	},
-})
-
-export const getById = query({
-	args: { id: v.id("barbershops") },
-	handler: async (ctx, args) => ctx.db.get(args.id),
 })
 
 export const listByOwner = query({
@@ -207,19 +203,16 @@ export const removeImage = mutation({
 	},
 })
 
-export const verify = mutation({
-	args: { id: v.id("barbershops"), isVerified: v.boolean() },
-	handler: async (ctx, args) => {
-		await requireAdmin(ctx)
-		return ctx.db.patch(args.id, { isVerified: args.isVerified })
+export const setShopFlags = mutation({
+	args: {
+		id: v.id("barbershops"),
+		isVerified: v.optional(v.boolean()),
+		isActive: v.optional(v.boolean()),
 	},
-})
-
-export const suspend = mutation({
-	args: { id: v.id("barbershops"), isActive: v.boolean() },
 	handler: async (ctx, args) => {
 		await requireAdmin(ctx)
-		return ctx.db.patch(args.id, { isActive: args.isActive })
+		const { id, ...flags } = args
+		return ctx.db.patch(id, definedPatch(flags))
 	},
 })
 

@@ -31,6 +31,8 @@ function LoginPage() {
 				await signIn.finalize()
 				showToast(t("auth.welcomeBack"), "success")
 				void router.navigate({ to: "/dashboard/overview" })
+			} else {
+				showToast(t("errors.loginFailed"), "error")
 			}
 		} catch {
 			showToast(t("errors.loginFailed"), "error")

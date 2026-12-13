@@ -1,15 +1,10 @@
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { requireOwner } from "./lib/auth"
-import { definedPatch, MAX_DURATION_MINUTES } from "./validators"
+import { assertValidDuration, definedPatch } from "./validators"
 
 function assertValidPrice(price: number) {
 	if (!(price > 0)) throw new ConvexError("Price must be greater than zero")
-}
-
-function assertValidDuration(durationMinutes: number) {
-	if (durationMinutes < 1 || durationMinutes > MAX_DURATION_MINUTES)
-		throw new ConvexError("Invalid duration")
 }
 
 export const listByShop = query({

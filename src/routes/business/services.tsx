@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
-import type { ChangeEvent } from "react"
 import { useTranslation } from "react-i18next"
 import { CrudListPage } from "#/components/ui/CrudListPage"
 import { FormActions } from "#/components/ui/FormActions"
 import { RowActions } from "#/components/ui/RowActions"
-import { useAuth } from "#/hooks/useAuth"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useCrudForm } from "#/hooks/useCrudForm"
 import { useFormatters } from "#/hooks/useFormatters"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 
@@ -34,9 +32,7 @@ const CATEGORIES = ["haircut", "beard", "shave", "coloring", "treatment", "other
 function BusinessServices() {
 	const { t } = useTranslation()
 	const f = useFormatters()
-	const { user } = useAuth()
-
-	const { shop } = useOwnerShop(Boolean(user))
+	const { shop } = useBusinessOutlet()
 	const services = useQuery(api.services.listByShop, shop ? { barbershopId: shop._id } : "skip")
 
 	const createService = useMutation(api.services.create)
@@ -66,9 +62,6 @@ function BusinessServices() {
 		},
 	})
 
-	const set = (key: keyof ServiceForm) => (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
-		crud.setForm((prev) => ({ ...prev, [key]: e.target.value }))
-
 	return (
 		<CrudListPage
 			title={t("business.services.title")}
@@ -87,7 +80,7 @@ function BusinessServices() {
 							id="svc-name"
 							placeholder={t("business.services.namePlaceholder")}
 							value={crud.form.name}
-							onChange={set("name")}
+							onChange={crud.setField("name")}
 							required
 						/>
 					</div>
@@ -102,7 +95,7 @@ function BusinessServices() {
 							min="0.01"
 							placeholder="15.00"
 							value={crud.form.price}
-							onChange={set("price")}
+							onChange={crud.setField("price")}
 							required
 						/>
 					</div>
@@ -117,7 +110,7 @@ function BusinessServices() {
 							step="5"
 							placeholder="30"
 							value={crud.form.durationMinutes}
-							onChange={set("durationMinutes")}
+							onChange={crud.setField("durationMinutes")}
 							required
 						/>
 					</div>
@@ -129,7 +122,7 @@ function BusinessServices() {
 							id="svc-category"
 							className="input"
 							value={crud.form.category}
-							onChange={set("category")}
+							onChange={crud.setField("category")}
 						>
 							{CATEGORIES.map((c) => (
 								<option key={c} value={c}>
@@ -146,7 +139,7 @@ function BusinessServices() {
 							className="input"
 							placeholder={t("form.optional")}
 							value={crud.form.description}
-							onChange={set("description")}
+							onChange={crud.setField("description")}
 						/>
 					</div>
 					<FormActions

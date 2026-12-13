@@ -10,9 +10,9 @@ export const LANGUAGES = {
 	el: { label: "Ελληνικά", flag: "EL" },
 } as const
 
-export type Language = keyof typeof LANGUAGES
+type Language = keyof typeof LANGUAGES
 
-export const LANGUAGE_COOKIE = "fadein_lang"
+const LANGUAGE_COOKIE = "fadein_lang"
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365
 
 const RESOURCES = {

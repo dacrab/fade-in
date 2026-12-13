@@ -12,6 +12,19 @@ const dayHours = v.object({ open: v.string(), close: v.string(), closed: v.boole
 export const TIME_RE = /^\d{2}:\d{2}$/
 export const MAX_DURATION_MINUTES = 480
 
+export const appointmentStatusValidator = v.union(
+	v.literal("pending"),
+	v.literal("confirmed"),
+	v.literal("completed"),
+	v.literal("cancelled"),
+)
+
+/** Duration bounds the schema validator cannot express (v.number() has no range). */
+export function assertValidDuration(durationMinutes: number) {
+	if (durationMinutes < 1 || durationMinutes > MAX_DURATION_MINUTES)
+		throw new ConvexError("Invalid duration")
+}
+
 export const workingHoursValidator = v.optional(
 	v.object({
 		monday: v.optional(dayHours),

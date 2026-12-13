@@ -1,7 +1,23 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import type { AppointmentStatus } from "#/types"
-import { STATUS_BADGE, STATUS_DOT } from "#/types"
+import type { Doc } from "../../../convex/_generated/dataModel"
+
+type PaymentStatus = NonNullable<Doc<"appointments">["paymentStatus"]>
+
+const STATUS_BADGE: Record<AppointmentStatus, string> = {
+	pending: "badge-gold",
+	confirmed: "badge-green",
+	completed: "badge-gray",
+	cancelled: "badge-red",
+}
+
+const STATUS_DOT: Record<AppointmentStatus, string> = {
+	pending: "bg-amber-400",
+	confirmed: "bg-green-500",
+	completed: "bg-green-500",
+	cancelled: "bg-red-400",
+}
 
 export function AppointmentStatusBadge({
 	status,
@@ -33,7 +49,7 @@ export function PaymentStatusBadge({
 	status,
 	children,
 }: {
-	status: "paid" | "unpaid"
+	status: PaymentStatus
 	children?: ReactNode
 }) {
 	const { t } = useTranslation()

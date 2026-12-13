@@ -75,19 +75,18 @@ function AdminShops() {
 		status,
 		loadMore,
 	} = usePaginatedQuery(api.barbershops.listAll, {}, { initialNumItems: PAGE_SIZE })
-	const verify = useMutation(api.barbershops.verify)
-	const suspend = useMutation(api.barbershops.suspend)
+	const setShopFlags = useMutation(api.barbershops.setShopFlags)
 
 	const handleVerify = (id: Id<"barbershops">, val: boolean) =>
 		withToast(
-			() => verify({ id, isVerified: val }),
+			() => setShopFlags({ id, isVerified: val }),
 			val ? t("admin.shops.verified") : t("admin.shops.verificationRemoved"),
 			t("admin.shops.failed"),
 		)
 
 	const handleSuspend = (id: Id<"barbershops">, val: boolean) =>
 		withToast(
-			() => suspend({ id, isActive: val }),
+			() => setShopFlags({ id, isActive: val }),
 			val ? t("admin.shops.reactivated") : t("admin.shops.suspended"),
 			t("admin.shops.failed"),
 		)

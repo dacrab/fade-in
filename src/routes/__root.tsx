@@ -51,10 +51,13 @@ export const Route = createRootRoute({
 	errorComponent: RouteError,
 })
 
+const CENTERED_MAIN =
+	"flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center"
+
 function NotFound() {
 	const { t } = useTranslation()
 	return (
-		<main className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center">
+		<main className={CENTERED_MAIN}>
 			<span className="font-serif text-7xl font-medium italic leading-none text-(--gold)/30">404</span>
 			<h1 className="display text-[2.1rem] text-(--text)">{t("errors.notFoundTitle")}</h1>
 			<p className="muted-sm max-w-sm">{t("errors.notFoundMessage")}</p>
@@ -69,7 +72,7 @@ function RouteError({ reset }: ErrorComponentProps) {
 	const { t } = useTranslation()
 
 	return (
-		<main className="flex min-h-[60vh] flex-col items-center justify-center gap-3 px-4 text-center">
+		<main className={CENTERED_MAIN}>
 			<h1 className="display text-[2rem] text-(--text)">{t("errors.errorTitle")}</h1>
 			<p className="muted-sm max-w-sm">{t("errors.errorMessage")}</p>
 			<button type="button" onClick={reset} className="btn btn-primary mt-4">

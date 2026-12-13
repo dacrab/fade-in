@@ -6,21 +6,19 @@ import { useTranslation } from "react-i18next"
 import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { SkeletonRows } from "#/components/ui/Skeleton"
 import { withToast } from "#/components/ui/Toast"
-import { useAuth } from "#/hooks/useAuth"
+import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useFormatters } from "#/hooks/useFormatters"
-import { useOwnerShop } from "#/hooks/useOwnerShop"
 import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc, Id } from "../../../convex/_generated/dataModel"
+import type { Id } from "../../../convex/_generated/dataModel"
 
 export const Route = createFileRoute("/business/reviews")({ component: BusinessReviews })
 
 function BusinessReviews() {
-	const { user } = useAuth()
 	const { t } = useTranslation()
 	const f = useFormatters()
 
-	const { shop } = useOwnerShop(Boolean(user))
+	const { shop } = useBusinessOutlet()
 	const {
 		results: reviews,
 		status,
@@ -31,16 +29,22 @@ function BusinessReviews() {
 	const addReply = useMutation(api.reviews.addOwnerReply)
 	const [replyId, setReplyId] = useState<string | null>(null)
 	const [replyText, setReplyText] = useState("")
+	const [sending, setSending] = useState(false)
 
 	const handleReply = async (id: Id<"reviews">) => {
-		if (!replyText.trim()) return
-		await withToast(
+		if (!replyText.trim() || sending) return
+		setSending(true)
+		const { ok } = await withToast(
 			() => addReply({ id, ownerReply: replyText }),
 			t("business.reviews.replyAdded"),
 			t("errors.replyFailed"),
 		)
-		setReplyId(null)
-		setReplyText("")
+		setSending(false)
+		// Keep the typed reply on failure so the owner can retry.
+		if (ok) {
+			setReplyId(null)
+			setReplyText("")
+		}
 	}
 
 	return (
@@ -64,7 +68,7 @@ function BusinessReviews() {
 				) : (
 					<>
 						<div className="space-y-0 divide-y divide-(--border)">
-							{reviews.map((r: Doc<"reviews">) => (
+							{reviews.map((r) => (
 								<div key={r._id} className="py-5">
 									<div className="flex items-center justify-between mb-2">
 										<div className="flex items-baseline gap-1.5">
@@ -94,7 +98,8 @@ function BusinessReviews() {
 											<button
 												type="button"
 												onClick={() => void handleReply(r._id)}
-												className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-(--gold) text-white text-xs font-medium hover:bg-(--gold-dark) transition-colors"
+												disabled={sending}
+												className="inline-flex items-center gap-1 px-3 py-2 rounded-full bg-(--gold) text-white text-xs font-medium hover:bg-(--gold-dark) transition-colors disabled:opacity-50"
 											>
 												<Send size={11} />
 												{t("business.reviews.replyButton")}

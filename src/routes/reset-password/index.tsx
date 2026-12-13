@@ -71,6 +71,8 @@ function ResetPasswordPage() {
 				await signIn.finalize()
 				showToast(t("resetPassword.resetSuccess"), "success")
 				void router.navigate({ to: "/login" })
+			} else {
+				showToast(t("resetPassword.resetFailed"), "error")
 			}
 		} catch {
 			showToast(t("resetPassword.resetFailed"), "error")

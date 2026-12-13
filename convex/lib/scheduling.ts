@@ -3,6 +3,7 @@ import type { Doc, Id } from "../_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "../_generated/server"
 import { TIME_RE } from "../validators"
 import {
+	type DayWindow,
 	DEFAULT_WINDOW,
 	generateSlots,
 	overlaps,
@@ -26,18 +27,6 @@ export async function activeAppointmentsForBarber(
 		.collect()
 }
 
-export async function activeAppointmentsForShop(
-	ctx: QueryCtx | MutationCtx,
-	barbershopId: Id<"barbershops">,
-	date: string,
-) {
-	return ctx.db
-		.query("appointments")
-		.withIndex("by_shop_date", (q) => q.eq("barbershopId", barbershopId).eq("date", date))
-		.filter((q) => q.neq(q.field("status"), "cancelled"))
-		.collect()
-}
-
 /** Appointments on the same barber/day that overlap the requested window. */
 export async function findConflicts(
 	ctx: MutationCtx,
@@ -54,29 +43,15 @@ export async function findConflicts(
 }
 
 /**
- * Effective hours for a barber on a weekday. The shop's hours are the outer
- * bound; a barber's own hours narrow or close their day. An omitted window
- * means the caller uses the default window.
+ * The shop's hours for a weekday. An omitted window means the caller uses
+ * the default window.
  */
 export function dayWindow(
 	shopHours: Doc<"barbershops">["workingHours"],
-	barberHours: Doc<"barbers">["workingHours"],
 	weekday: ReturnType<typeof weekdayOf>,
-): { closed: boolean; window?: { startMinute: number; endMinute: number } } {
+): { closed: boolean; window?: DayWindow } {
 	const shopDay = shopHours?.[weekday]
 	if (shopDay?.closed) return { closed: true }
-
-	const barberDay = barberHours?.[weekday]
-	if (barberDay) {
-		if (barberDay.closed) return { closed: true }
-		return {
-			closed: false,
-			window: {
-				startMinute: timeToMinutes(barberDay.open),
-				endMinute: timeToMinutes(barberDay.close),
-			},
-		}
-	}
 
 	if (shopDay) {
 		return {
@@ -114,7 +89,7 @@ export async function assertBookableSlot(
 		throw new ConvexError("Invalid barber for this shop")
 	if (barber.isActive !== true) throw new ConvexError("Barber is not available")
 
-	const { closed, window } = dayWindow(shop.workingHours, barber.workingHours, weekdayOf(date))
+	const { closed, window } = dayWindow(shop.workingHours, weekdayOf(date))
 	if (closed) throw new ConvexError("Barber is not available on this date")
 
 	const openMinute = window?.startMinute ?? DEFAULT_WINDOW.startMinute
@@ -162,7 +137,7 @@ export function slotOptionsByBarber(
 
 	const earliest = new Map<string, Id<"barbers">>()
 	for (const barber of barbers) {
-		const { closed, window } = dayWindow(shopHours, barber.workingHours, weekday)
+		const { closed, window } = dayWindow(shopHours, weekday)
 		if (closed) continue
 		for (const startTime of generateSlots(durationMinutes, byBarber.get(barber._id) ?? [], window)) {
 			if (!earliest.has(startTime)) earliest.set(startTime, barber._id)
