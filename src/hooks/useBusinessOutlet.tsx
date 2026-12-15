@@ -18,7 +18,6 @@ export function BusinessProvider({
 	return <BusinessContext.Provider value={{ user, shop }}>{children}</BusinessContext.Provider>
 }
 
-/** Layout-provided user + shop, so business pages do not re-derive auth and shop. */
 export function useBusinessOutlet(): BusinessOutletContext {
 	const ctx = useContext(BusinessContext)
 	if (!ctx) throw new Error("useBusinessOutlet must be used under the business layout")

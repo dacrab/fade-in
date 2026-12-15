@@ -2,15 +2,12 @@ import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
 
 interface FormActionsProps {
-	/** Label for the submit button; the cancel label comes from `common.cancel`. */
 	submitLabel: string
 	onCancel: () => void
 	className?: string
-	/** Disables the submit button while a save is in flight. */
 	saving?: boolean
 }
 
-/** Submit + cancel footer shared by the business CRUD forms. */
 export function FormActions({
 	submitLabel,
 	onCancel,

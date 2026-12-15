@@ -24,50 +24,32 @@ export function DialogContent({
 	)
 }
 
-export function DialogHeader({
-	children,
-	onClose,
-}: {
-	children?: ReactNode
-	onClose?: () => void
-}) {
+export function DialogHeader({ children, onClose }: { children?: ReactNode; onClose: () => void }) {
 	const { t } = useTranslation()
 	return (
 		<div className="flex items-start justify-between gap-4 px-6 pt-6 pb-2">
 			<div className="space-y-1 flex-1">{children}</div>
-			{onClose && (
-				<BaseDialog.Close
-					aria-label={t("common.close")}
-					className="rounded-(--radius) p-1.5 text-(--text-subtle) transition-colors hover:bg-(--bg-input) hover:text-(--text-muted)"
-					onClick={onClose}
-				>
-					<X size={16} />
-				</BaseDialog.Close>
-			)}
+			<BaseDialog.Close
+				aria-label={t("common.close")}
+				className="rounded-(--radius) p-1.5 text-(--text-subtle) transition-colors hover:bg-(--bg-input) hover:text-(--text-muted)"
+				onClick={onClose}
+			>
+				<X size={16} />
+			</BaseDialog.Close>
 		</div>
 	)
 }
 
-export function DialogTitle({ children, className }: { children: ReactNode; className?: string }) {
+export function DialogTitle({ children }: { children: ReactNode }) {
 	return (
-		<BaseDialog.Title
-			className={`font-serif text-xl font-medium text-(--text) tracking-[-0.02em] ${className ?? ""}`}
-		>
+		<BaseDialog.Title className="font-serif text-xl font-medium text-(--text) tracking-[-0.02em]">
 			{children}
 		</BaseDialog.Title>
 	)
 }
 
-export function DialogDescription({
-	children,
-	className,
-}: {
-	children: ReactNode
-	className?: string
-}) {
+export function DialogDescription({ children }: { children: ReactNode }) {
 	return (
-		<BaseDialog.Description className={`muted-sm leading-relaxed ${className ?? ""}`}>
-			{children}
-		</BaseDialog.Description>
+		<BaseDialog.Description className="muted-sm leading-relaxed">{children}</BaseDialog.Description>
 	)
 }

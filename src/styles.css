@@ -1,8 +1,6 @@
 @import "tailwindcss";
 
-/* ─── Fonts ─────────────────────────────────────────────────────────────── */
-/* Self-hosted variable fonts (both OFL). Keeps the render-blocking Google
-   Fonts stylesheet and its two preconnects out of the critical path. */
+/* Self-hosted variable fonts (both OFL) keep Google Fonts off the critical path. */
 
 @font-face {
 	font-family: "DM Sans";
@@ -48,8 +46,6 @@
   --font-serif: "Fraunces", "Iowan Old Style", Georgia, serif;
 }
 
-/* ─── Design Tokens ─────────────────────────────────────────────────────── */
-/* "The cutting room" — editorial paper, ink, rust, and real barbershop light. */
 
 :root {
   --gold: #b6432b;
@@ -83,7 +79,6 @@
   --shadow-md: 0 24px 60px -36px rgba(25, 21, 18, 0.45);
 }
 
-/* ─── Leaflet CSS (colors updated for light theme) ──────────────────────── */
 .leaflet-container {
 	background: var(--bg);
 	font-family: inherit;
@@ -104,7 +99,6 @@
 .leaflet-popup-content{margin:0!important}
 .leaflet-container a.leaflet-popup-close-button{color:var(--text-muted)!important;right:8px!important;top:8px!important}
 
-/* ─── Base Styles ───────────────────────────────────────────────────────── */
 
 * { box-sizing: border-box; }
 button, [role="button"], a, select, summary { cursor: pointer; }
@@ -142,7 +136,6 @@ h1, h2, h3 { text-wrap: balance; }
 
 .page-wrap { max-width: 1280px; margin: 0 auto; width: 100%; }
 
-/* ─── Editorial helpers ─────────────────────────────────────────────────── */
 
 .display {
   font-family: var(--font-display);
@@ -187,7 +180,6 @@ h1, h2, h3 { text-wrap: balance; }
   display: block;
 }
 
-/* ─── Cards ─────────────────────────────────────────────────────────────── */
 
 .card {
   background: var(--bg-card);
@@ -201,7 +193,6 @@ h1, h2, h3 { text-wrap: balance; }
   box-shadow: var(--shadow-sm);
 }
 
-/* ─── Buttons ───────────────────────────────────────────────────────────── */
 
 .btn {
   display: inline-flex;
@@ -264,7 +255,6 @@ h1, h2, h3 { text-wrap: balance; }
 .btn-lg { padding: 0.9rem 1.75rem; font-size: 0.875rem; }
 .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; filter: none !important; box-shadow: none !important; }
 
-/* ─── Inputs ────────────────────────────────────────────────────────────── */
 
 .input {
   background: var(--bg-card);
@@ -286,7 +276,6 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .input::placeholder { color: var(--text-subtle); }
 
-/* ─── Badges ────────────────────────────────────────────────────────────── */
 
 .badge {
   display: inline-flex;
@@ -306,7 +295,6 @@ h1, h2, h3 { text-wrap: balance; }
 .badge-red { background: rgba(169, 59, 50, 0.08); color: var(--error); border: 1px solid rgba(169, 59, 50, 0.16); }
 .badge-gray { background: rgba(102, 92, 82, 0.07); color: var(--text-muted); border: 1px solid rgba(102, 92, 82, 0.12); }
 
-/* ─── Animations ────────────────────────────────────────────────────────── */
 
 @keyframes fade-up {
   from { opacity: 0; transform: translateY(10px); }
@@ -326,7 +314,6 @@ h1, h2, h3 { text-wrap: balance; }
   .btn-primary:hover { transform: none; }
 }
 
-/* ─── Sidebar & mobile nav ──────────────────────────────────────────────── */
 
 .side-nav-item {
   display: flex;
@@ -362,11 +349,9 @@ h1, h2, h3 { text-wrap: balance; }
 .mobile-nav-item.is-active { background: var(--ink); color: var(--bg); }
 .mobile-nav-item:hover { background: var(--bg-input); color: var(--text); }
 
-/* ─── Layout Helpers ────────────────────────────────────────────────────── */
 
 .page-main { padding: 2rem 1rem; }
 
-/* ─── Shop Grid & Cards ─────────────────────────────────────────────────── */
 
 .shop-grid {
   display: grid;
@@ -376,7 +361,6 @@ h1, h2, h3 { text-wrap: balance; }
 @media (min-width: 640px) { .shop-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 1024px) { .shop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
-/* ─── Stat Grid ─────────────────────────────────────────────────────────── */
 
 .stat-grid {
   display: grid;
@@ -386,7 +370,6 @@ h1, h2, h3 { text-wrap: balance; }
 @media (min-width: 480px) { .stat-grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (min-width: 960px) { .stat-grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
-/* ─── Section Header ───────────────────────────────────────────────────── */
 
 .section-header {
   display: flex;
@@ -410,7 +393,6 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .section-link:hover { text-decoration: underline; text-underline-offset: 3px; }
 
-/* ─── Empty State ───────────────────────────────────────────────────────── */
 
 .empty-state {
   text-align: center;
@@ -419,7 +401,6 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .empty-state p { font-size: 0.875rem; }
 
-/* ─── Shared UI utilities ──────────────────────────────────────────────── */
 
 .page-title {
   font-family: var(--font-display);
@@ -497,7 +478,6 @@ h1, h2, h3 { text-wrap: balance; }
 }
 .back-link:hover { color: var(--gold); }
 
-/* ─── Search bar ────────────────────────────────────────────────────────── */
 
 .search-bar {
   border: 1px solid var(--border);
@@ -546,7 +526,6 @@ h1, h2, h3 { text-wrap: balance; }
   padding-block: 2rem;
 }
 
-/* ─── Text size & color pairs ──────────────────────────────────────────── */
 
 .main-sm { font-size: 0.875rem; line-height: 1.25rem; color: var(--text); }
 .muted-sm { font-size: 0.875rem; line-height: 1.4rem; color: var(--text-muted); }
@@ -556,7 +535,6 @@ h1, h2, h3 { text-wrap: balance; }
 .subtle-xs { font-size: 0.75rem; line-height: 1rem; color: var(--text-subtle); }
 .strong-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--text); }
 
-/* ─── Toast ─────────────────────────────────────────────────────────────── */
 
 .toast-container {
   position: fixed;
@@ -570,7 +548,6 @@ h1, h2, h3 { text-wrap: balance; }
   width: 100%;
 }
 
-/* ─── Base UI Overrides ─────────────────────────────────────────────────── */
 
 [data-base-ui-dialog-popup] {
   background: var(--bg-card) !important;

@@ -24,11 +24,9 @@ import { generateSlots, weekdayOf } from "./lib/slots"
 import { appointmentStatusValidator, assertValidDuration } from "./validators"
 
 const STALE_PENDING_MS = 24 * 60 * 60 * 1000
-// Bound for admin/owner list reads (those screens are not paginated) so query
-// cost stays predictable as data grows.
+// Bound unpaginated admin/owner reads so query cost stays predictable.
 const MAX_LIST_ROWS = 500
 
-/** Shared guards for the slot-availability queries; returns the active shop. */
 async function assertSlotQuery(
 	ctx: QueryCtx,
 	barbershopId: Doc<"barbershops">["_id"],
@@ -42,7 +40,6 @@ async function assertSlotQuery(
 	return shop
 }
 
-/** Fetch documents by id into a lookup map, skipping ids with no document. */
 async function byId<T extends TableNames>(
 	ctx: QueryCtx | MutationCtx,
 	ids: readonly Id<T>[],
@@ -75,7 +72,7 @@ type BookingEmailArgs = {
 	totalPrice: number
 }
 
-/** Scheduled so the mutation stays atomic and a retry cannot duplicate the email. */
+/** Scheduled so the mutation stays atomic and retries cannot duplicate the email. */
 async function scheduleBookingEmail(ctx: MutationCtx, args: BookingEmailArgs) {
 	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, definedPatch(args))
 }
@@ -175,9 +172,7 @@ export const create = mutation({
 		})
 		if (conflict) throw new ConvexError("This time slot is no longer available.")
 
-		// The conflict check above plus this insert run in a single mutation, which
-		// Convex executes atomically and retries on write conflicts, so two
-		// concurrent bookings cannot both claim the same slot.
+		// Atomic check + insert with write-conflict retry prevents double-booking.
 		const appointmentId = await ctx.db.insert("appointments", {
 			customerId: userId,
 			barbershopId: args.barbershopId,
@@ -192,7 +187,6 @@ export const create = mutation({
 			createdAt: Date.now(),
 		})
 
-		// Notify the shop owner so they can review the request.
 		const owner = await ctx.db.get(shop.ownerId)
 		if (owner?.email) {
 			await scheduleBookingEmail(ctx, {
@@ -212,7 +206,6 @@ export const create = mutation({
 	},
 })
 
-/** Delete an appointment only if it is still pending and unpaid. */
 async function deleteIfUnpaidPending(ctx: MutationCtx, appt: Doc<"appointments"> | null) {
 	if (appt?.status !== "pending" || appt.paymentStatus === "paid") return
 	await ctx.db.delete(appt._id)
@@ -225,11 +218,7 @@ export const removeUnpaidOrphan = internalMutation({
 	},
 })
 
-/**
- * Reclaims slots held by abandoned Polar checkouts: deletes pending, unpaid
- * appointments that carry a checkout id. Onsite ("pay at the shop") bookings
- * have no checkout id and are left for the owner to confirm or cancel.
- */
+/** Reclaim slots from abandoned Polar checkouts; onsite bookings stay for the owner. */
 export const sweepStalePending = internalMutation({
 	args: {},
 	handler: async (ctx) => {
@@ -275,7 +264,6 @@ export const updateStatus = mutation({
 	},
 })
 
-/** Customer dashboard data: appointments grouped and joined with shop + review state. */
 export const listByCustomer = query({
 	args: {},
 	handler: async (ctx) => {
@@ -314,7 +302,6 @@ export const listByCustomer = query({
 				cancelled: rows.filter((a) => a.status === "cancelled").length,
 			},
 			upcoming,
-			// Dashboard shows only the most recent past visits; counts above cover all rows.
 			past: past.slice(0, 8),
 		}
 	},
@@ -339,26 +326,21 @@ export const listByShop = query({
 					.withIndex("by_shop", (q) => q.eq("barbershopId", args.barbershopId))
 					.take(MAX_LIST_ROWS)
 
-		// Chronological by day and start time; `take` returns a fresh array.
 		return rows.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
 	},
 })
 
-/** Barber schedule for a day: sorted, joined with shop names, with day totals. */
 export const listByBarber = query({
 	args: { barberId: v.id("barbers"), date: v.optional(v.string()) },
 	handler: async (ctx, args) => {
 		const user = await requireUser(ctx)
 		const barber = await ctx.db.get(args.barberId)
 		if (!barber) throw new ConvexError("Barber not found")
-		// The barber themself or the owning shop's owner may view the schedule.
 		if (barber.userId !== user._id) {
 			await requireOwner(ctx, barber.barbershopId)
 		}
 
-		// Filter in the index, not in JS: taking the newest 500 rows and then
-		// filtering by date silently drops the selected day once a barber has
-		// more than 500 lifetime appointments.
+		// Filter by date in the index so the 500-row cap cannot drop the selected day.
 		const date = args.date
 		const appointments = date
 			? await ctx.db
@@ -372,7 +354,6 @@ export const listByBarber = query({
 					.order("desc")
 					.take(MAX_LIST_ROWS)
 
-		// `take` returns a fresh array, so an in-place sort is safe here.
 		const sorted = appointments.sort((a, b) => a.startTime.localeCompare(b.startTime))
 		const shops = await byId(ctx, [...new Set(sorted.map((a) => a.barbershopId))])
 		const rows = sorted.map((appt) => ({
@@ -396,10 +377,7 @@ export const confirmFromCheckout = internalMutation({
 	},
 	handler: async (ctx, args) => {
 		const appt = await getByPolarCheckoutId(ctx, args.polarCheckoutId)
-		// A checkout whose appointment is gone (swept as stale, or created
-		// outside this app) must still be acknowledged: Polar retries any
-		// non-2xx response, so throwing here would retry forever. Log it instead,
-		// so a paid checkout with no appointment stays visible for manual refund.
+		// Acknowledge missing appointments: Polar retries non-2xx forever; log for manual refund.
 		if (!appt) {
 			// biome-ignore lint/suspicious/noConsole: paid checkout with no appointment needs a durable record
 			console.error(`Polar checkout ${args.polarCheckoutId} succeeded but has no appointment`)
@@ -408,7 +386,6 @@ export const confirmFromCheckout = internalMutation({
 		if (appt.status !== "pending") return // already confirmed
 		await ctx.db.patch(appt._id, { status: "confirmed", paymentStatus: "paid" })
 
-		// Confirmation email is sent only once payment has actually succeeded.
 		const [customer, shop, barber] = await Promise.all([
 			ctx.db.get(appt.customerId),
 			ctx.db.get(appt.barbershopId),
@@ -430,10 +407,7 @@ export const confirmFromCheckout = internalMutation({
 	},
 })
 
-/**
- * Internal-only: the client must never be able to (re)assign a checkout id to
- * an appointment, which would let it attach a paid checkout to another booking.
- */
+/** Internal-only: prevents attaching a paid checkout to another booking. */
 export const setPolarCheckout = internalMutation({
 	args: {
 		id: v.id("appointments"),
@@ -450,7 +424,6 @@ export const setPolarCheckout = internalMutation({
 	},
 })
 
-/** Appointment detail with its shop, services and barber in one read. */
 export const getBookingDetails = query({
 	args: { id: v.id("appointments") },
 	handler: async (ctx, args) => {
@@ -496,8 +469,7 @@ export const reschedule = mutation({
 			await requireOwner(ctx, appt.barbershopId)
 		}
 
-		// Keep the booked duration consistent with the appointment's services, as
-		// `create` enforces — otherwise a reschedule could shrink or stretch a slot.
+		// Keep the duration consistent with booked services, as `create` enforces.
 		const services = await Promise.all(appt.serviceIds.map((id) => ctx.db.get(id)))
 		assertDurationMatches(services, args.startTime, args.endTime)
 
@@ -535,7 +507,6 @@ export const listAllWithDetails = query({
 		const page = await ctx.db.query("appointments").order("desc").paginate(args.paginationOpts)
 		const appts = page.page
 
-		// Resolve each referenced entity once instead of once per appointment.
 		const [shops, barbers, customers] = await Promise.all([
 			byId(ctx, [...new Set(appts.map((a) => a.barbershopId))]),
 			byId(ctx, [...new Set(appts.map((a) => a.barberId))]),

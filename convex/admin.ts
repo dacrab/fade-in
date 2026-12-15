@@ -1,7 +1,6 @@
 import { query } from "./_generated/server"
 import { requireAdmin } from "./lib/auth"
 
-/** Counts and the five newest shops for the admin dashboard. */
 export const overview = query({
 	args: {},
 	handler: async (ctx) => {

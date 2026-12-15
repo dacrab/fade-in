@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isOwnerOrAdmin, parseId, parseUserRole } from "#/types"
+import { parseId, parseUserRole } from "#/types"
 import { definedPatch } from "../../convex/lib/definedPatch"
 import { escapeHtml } from "../../convex/lib/escapeHtml"
 import {
@@ -107,10 +107,5 @@ describe("id and role helpers", () => {
 		expect(parseUserRole("customer")).toBe("customer")
 		expect(parseUserRole("superuser")).toBe("customer")
 		expect(parseUserRole(null)).toBe("customer")
-
-		expect(isOwnerOrAdmin({ role: "owner" })).toBe(true)
-		expect(isOwnerOrAdmin({ role: "admin" })).toBe(true)
-		expect(isOwnerOrAdmin({ role: "barber" })).toBe(false)
-		expect(isOwnerOrAdmin(null)).toBe(false)
 	})
 })

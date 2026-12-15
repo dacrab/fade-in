@@ -106,7 +106,6 @@ export const create = mutation({
 		const slug = slugify(args.slug)
 		if (!slug) throw new ConvexError("Invalid shop slug")
 
-		// The check and insert are atomic; Convex retries on write conflicts.
 		const existing = await ctx.db
 			.query("barbershops")
 			.withIndex("by_slug", (q) => q.eq("slug", slug))
@@ -148,7 +147,7 @@ export const update = mutation({
 	handler: async (ctx, args) => {
 		assertValidWorkingHours(args.workingHours)
 
-		// Suspension is admin-only (`suspend`), so owners cannot flip `isActive`.
+		// Suspension is admin-only; owners cannot flip `isActive`.
 		await requireOwner(ctx, args.id)
 
 		const { id, ...fields } = args

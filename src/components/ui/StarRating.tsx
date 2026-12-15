@@ -9,19 +9,19 @@ export function StarRating({
 	size?: number
 	onRate?: (rating: number) => void
 }) {
-	const stars = Array.from({ length: 5 }, (_, i) => (
+	const filled = Math.floor(rating)
+	const star = (i: number) => (
 		<Star
-			// biome-ignore lint/suspicious/noArrayIndexKey: static star list, order never changes
 			key={i}
 			size={size}
-			className={i < Math.floor(rating) ? "text-(--gold)" : "text-(--border)"}
-			fill={i < Math.floor(rating) ? "currentColor" : "none"}
+			className={i < filled ? "text-(--gold)" : "text-(--border)"}
+			fill={i < filled ? "currentColor" : "none"}
 		/>
-	))
+	)
 	if (!onRate) {
 		return (
 			<div className="flex items-center gap-px" role="img" aria-label={`${rating} / 5`}>
-				{stars}
+				{[0, 1, 2, 3, 4].map(star)}
 			</div>
 		)
 	}
@@ -36,7 +36,7 @@ export function StarRating({
 					aria-label={`${n} / 5`}
 					aria-pressed={n <= rating}
 				>
-					{stars[n - 1]}
+					{star(n - 1)}
 				</button>
 			))}
 		</div>

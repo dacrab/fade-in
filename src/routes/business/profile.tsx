@@ -43,8 +43,6 @@ const EMPTY: ShopForm = {
 	website: "",
 }
 
-// Matches the slot-generation defaults so shops without explicit hours keep
-// booking availability unchanged.
 const two = (n: number) => String(n).padStart(2, "0")
 const DEFAULT_DAY = {
 	open: `${two(SLOT_CONFIG.START_HOUR)}:00`,
@@ -55,24 +53,14 @@ const DEFAULT_DAY = {
 type WorkingHoursForm = Record<WeekDay, { open: string; close: string; closed: boolean }>
 
 function hoursFor(wh: Doc<"barbershops">["workingHours"]): WorkingHoursForm {
-	return {
-		monday: { ...(wh?.monday ?? DEFAULT_DAY) },
-		tuesday: { ...(wh?.tuesday ?? DEFAULT_DAY) },
-		wednesday: { ...(wh?.wednesday ?? DEFAULT_DAY) },
-		thursday: { ...(wh?.thursday ?? DEFAULT_DAY) },
-		friday: { ...(wh?.friday ?? DEFAULT_DAY) },
-		saturday: { ...(wh?.saturday ?? DEFAULT_DAY) },
-		sunday: { ...(wh?.sunday ?? DEFAULT_DAY) },
-	}
+	return Object.fromEntries(
+		WEEK_DAYS.map((day) => [day, { ...(wh?.[day] ?? DEFAULT_DAY) }]),
+	) as WorkingHoursForm
 }
 
-// Empty or non-numeric coordinate inputs are omitted from the payload so the
-// shop keeps whatever was stored before.
 function coord(value: string): number | undefined {
-	const trimmed = value.trim()
-	if (trimmed === "") return undefined
-	const num = Number(trimmed)
-	return Number.isFinite(num) ? num : undefined
+	const num = Number(value)
+	return value.trim() !== "" && Number.isFinite(num) ? num : undefined
 }
 
 function BusinessProfile() {

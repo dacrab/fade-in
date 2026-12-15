@@ -1,16 +1,16 @@
 const SKELETON_BASE = "animate-pulse bg-(--bg-input)"
 const SKELETON = `${SKELETON_BASE} rounded-lg`
 
-export function Skeleton({ className }: { className?: string }) {
-	return <div className={className ? `${SKELETON} ${className}` : SKELETON} />
+export function Skeleton({ className }: { className: string }) {
+	return <div className={`${SKELETON} ${className}`} />
 }
 
-export function SkeletonRows({ count, className }: { count: number; className?: string }) {
+export function SkeletonRows({ count, className }: { count: number; className: string }) {
 	return (
 		<>
 			{Array.from({ length: count }, (_, i) => (
 				// biome-ignore lint/suspicious/noArrayIndexKey: static placeholder list
-				<Skeleton key={i} className={className ? `w-full ${className}` : "w-full"} />
+				<Skeleton key={i} className={`w-full ${className}`} />
 			))}
 		</>
 	)

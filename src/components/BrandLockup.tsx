@@ -1,8 +1,3 @@
-/**
- * Brand mark plus the "FadeIn" wordmark. Shared by the header, footer, and
- * auth screen so the lockup is only defined once. The mark is an "F" whose
- * stem tapers away like a clipper fade, mirroring the favicon.
- */
 export default function BrandLockup({
 	size = 32,
 	className = "gap-2.5",

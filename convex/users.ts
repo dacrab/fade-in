@@ -31,8 +31,7 @@ export const ensureCurrentUser = mutation({
 			.withIndex("by_clerkId", (q) => q.eq("clerkId", clerkId))
 			.first()
 		if (existing) {
-			// Promote a plain customer who signed up as an owner, but never
-			// downgrade an admin or barber role.
+			// Promote customers to owner; never downgrade admin or barber.
 			if (args.role === "owner" && existing.role === "customer") {
 				await ctx.db.patch(existing._id, { role: "owner" })
 				return { ...existing, role: "owner" as const }
@@ -41,7 +40,6 @@ export const ensureCurrentUser = mutation({
 		}
 		const newId = await ctx.db.insert("users", {
 			clerkId,
-			// Lowercased once here so the by_email lookup (barber linking) matches.
 			email: (identity.email ?? "").toLowerCase(),
 			name: identity.name ?? identity.email ?? "",
 			role: args.role ?? "customer",

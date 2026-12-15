@@ -6,7 +6,6 @@ interface RowActionsProps {
 	onDelete: () => void
 }
 
-/** Hover-revealed edit/delete buttons for a CRUD list row (requires `group` on the row). */
 export function RowActions({ onEdit, onDelete }: RowActionsProps) {
 	const { t } = useTranslation()
 	return (

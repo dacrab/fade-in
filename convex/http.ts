@@ -36,7 +36,6 @@ async function verifySignature(payload: string, header: string, secret: string):
 			false,
 			["verify"],
 		)
-		// WebCrypto's verify performs the comparison in constant time.
 		return await crypto.subtle.verify(
 			"HMAC",
 			key,
@@ -69,9 +68,7 @@ http.route({
 		const checkoutId = event.data?.id
 		if (!checkoutId) return new Response("OK", { status: 200 })
 
-		// A completed checkout arrives as checkout.updated with status "succeeded";
-		// checkout.created only signals initiation. An expired checkout releases
-		// the slot it was holding.
+		// Completed checkout is checkout.updated + succeeded; expired released its slot.
 		const succeeded =
 			(event.type === "checkout.created" || event.type === "checkout.updated") &&
 			event.data?.status === "succeeded"

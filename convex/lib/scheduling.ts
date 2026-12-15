@@ -15,7 +15,6 @@ import {
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
-/** Appointments that occupy time on a date — every status except `cancelled`. */
 export async function activeAppointmentsForBarber(
 	ctx: QueryCtx | MutationCtx,
 	barberId: Id<"barbers">,
@@ -28,7 +27,6 @@ export async function activeAppointmentsForBarber(
 		.collect()
 }
 
-/** Appointments on the same barber/day that overlap the requested window. */
 export async function findConflicts(
 	ctx: MutationCtx,
 	args: {
@@ -43,32 +41,19 @@ export async function findConflicts(
 	return existing.some((a) => a._id !== args.excludeId && overlaps(args.startTime, args.endTime, a))
 }
 
-/**
- * The shop's hours for a weekday. An omitted window means the caller uses
- * the default window.
- */
 export function dayWindow(
 	shopHours: Doc<"barbershops">["workingHours"],
 	weekday: WeekDay,
 ): { closed: boolean; window?: DayWindow } {
 	const shopDay = shopHours?.[weekday]
 	if (shopDay?.closed) return { closed: true }
-
-	if (shopDay) {
-		return {
-			closed: false,
-			window: { startMinute: timeToMinutes(shopDay.open), endMinute: timeToMinutes(shopDay.close) },
-		}
+	if (!shopDay) return { closed: false }
+	return {
+		closed: false,
+		window: { startMinute: timeToMinutes(shopDay.open), endMinute: timeToMinutes(shopDay.close) },
 	}
-
-	return { closed: false }
 }
 
-/**
- * Validates a requested slot against the shop and barber hours, returning the
- * shop and barber. Shared by every mutation that writes a date/time onto an
- * appointment so none of them can skip the checks.
- */
 export async function assertBookableSlot(
 	ctx: MutationCtx,
 	barbershopId: Id<"barbershops">,
@@ -106,7 +91,6 @@ export async function assertBookableSlot(
 	return { shop, barber }
 }
 
-/** Guard against a booking whose time range does not match its services. */
 export function assertDurationMatches(
 	services: ({ durationMinutes: number } | null)[],
 	startTime: string,
@@ -118,10 +102,6 @@ export function assertDurationMatches(
 		throw new ConvexError("The selected time does not match the service duration")
 }
 
-/**
- * Slots offered across every active barber on a date, mapped to the first barber
- * who can take each start time (backs the "any barber" booking option).
- */
 export function slotOptionsByBarber(
 	appointments: readonly Pick<Doc<"appointments">, "barberId" | "startTime" | "endTime">[],
 	barbers: readonly Pick<Doc<"barbers">, "_id">[],

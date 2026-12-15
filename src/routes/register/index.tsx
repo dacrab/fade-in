@@ -83,8 +83,6 @@ function RegisterPage() {
 			if (signUp.status === "complete") {
 				await signUp.finalize()
 				if (role === "owner") {
-					// The Convex user record is created with role "customer"; promote
-					// it so /business routes authorize immediately.
 					try {
 						await ensureCurrentUser({ role: "owner" })
 					} catch {

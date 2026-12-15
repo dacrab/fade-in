@@ -22,7 +22,7 @@ import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
-import { isOwnerOrAdmin, parseId } from "#/types"
+import { parseId } from "#/types"
 import { api } from "../../../convex/_generated/api"
 
 const searchSchema = z.object({
@@ -75,8 +75,7 @@ function BookingPage() {
 	const { user } = useAuth()
 	const { payment } = Route.useSearch()
 
-	// Invalid IDs (e.g. /booking/garbage) skip the query and render not-found
-	// instead of leaving the Convex client erroring forever behind a spinner.
+	// Skip invalid IDs so garbage route params render not-found instead of hanging.
 	const details = useQuery(api.appointments.getBookingDetails, parsedId ? { id: parsedId } : "skip")
 	const appt = details?.appointment
 	const shop = details?.shop
@@ -106,7 +105,6 @@ function BookingPage() {
 			t("errors.rescheduleFailed"),
 		)
 		setRescheduling(false)
-		// Only clear the form on success so users can retry after a conflict.
 		if (result.ok) {
 			setShowReschedule(false)
 			setRescheduleValues(EMPTY_RESCHEDULE)
@@ -129,7 +127,7 @@ function BookingPage() {
 
 	const StatusIcon = appt ? STATUS_ICON[appt.status] : Clock
 
-	const ownerAdmin = isOwnerOrAdmin(user)
+	const ownerAdmin = user?.role === "owner" || user?.role === "admin"
 	const isCustomer = appt?.customerId === user?.id
 	const isShopOwner = ownerAdmin && shop?.ownerId === user?.id
 	const canReschedule = isCustomer || isShopOwner

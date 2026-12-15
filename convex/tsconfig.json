@@ -9,7 +9,6 @@
 		"noPropertyAccessFromIndexSignature": true,
 		"exactOptionalPropertyTypes": true,
 
-		/* Convex required */
 		"target": "ESNext",
 		"lib": ["ES2022"],
 		"module": "ESNext",
@@ -18,7 +17,6 @@
 		"noEmit": true,
 		"types": ["node"],
 
-		/* Compat */
 		"allowJs": false,
 		"skipLibCheck": true,
 		"forceConsistentCasingInFileNames": true,

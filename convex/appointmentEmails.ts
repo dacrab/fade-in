@@ -34,8 +34,7 @@ export const sendBookingEmail = internalAction({
 			<strong>Total:</strong> €${(args.totalPrice / 100).toFixed(2)}</p>
 			<p>${confirmed ? "See you there!<br>" : ""}— The FadeIn Team</p>`
 
-		// Best-effort email: a delivery failure must not affect the booking, but
-		// log it instead of swallowing it silently.
+		// Best-effort: log delivery failures without failing the booking.
 		try {
 			const { error } = await resend.emails.send({
 				from: process.env["RESEND_FROM"] ?? DEFAULT_FROM,
@@ -48,7 +47,7 @@ export const sendBookingEmail = internalAction({
 				console.error(`Resend delivery failed (${error.name}): ${error.message}`)
 			}
 		} catch {
-			// Best-effort email: a delivery failure must not affect the booking.
+			// Best-effort only.
 		}
 	},
 })

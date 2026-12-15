@@ -15,8 +15,7 @@ export interface Viewer {
 export function useAuth(): { user: Viewer | null; loading: boolean } {
 	const viewer = useQuery(api.users.getViewer)
 
-	// Memoized so consumers depending on `user` (e.g. auth-guard effects) don't
-	// re-run on every render.
+	// Memoized so auth-guard effects don't re-run on every render.
 	const user = useMemo<Viewer | null>(
 		() =>
 			viewer

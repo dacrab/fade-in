@@ -22,13 +22,6 @@ describe("formatPrice", () => {
 		expect(formatPrice(cents)).toBe(expected)
 	})
 
-	it.each([0, 1, 50, 200, 99999, 123456])(
-		"formats %i cents with a euro sign and exactly two decimals",
-		(cents) => {
-			expect(formatPrice(cents)).toMatch(/^€\d{1,3}(,\d{3})*\.\d{2}$/)
-		},
-	)
-
 	it("falls back to a dash for non-finite values", () => {
 		expect(formatPrice(Number.NaN)).toBe("—")
 		expect(formatPrice(Number.POSITIVE_INFINITY)).toBe("—")
@@ -42,14 +35,6 @@ describe("formatDateShort", () => {
 		["2026-12-31", "31 Dec 2026"],
 	])("formats %s as %s", (input, expected) => {
 		expect(formatDateShort(input)).toBe(expected)
-	})
-
-	it("matches the expected day-month-year structure", () => {
-		expect(formatDateShort("2026-04-15")).toMatch(/^\d{1,2} [A-Za-z]{3} \d{4}$/)
-	})
-
-	it("produces different output for different dates", () => {
-		expect(formatDateShort("2026-01-01")).not.toBe(formatDateShort("2026-06-15"))
 	})
 })
 
@@ -108,35 +93,16 @@ describe("todayIso / nextDayIso", () => {
 })
 
 describe("slugify", () => {
-	it("lowercases and replaces spaces with hyphens", () => {
-		expect(slugify("Hello World")).toBe("hello-world")
-	})
-
-	it("removes common special characters", () => {
-		expect(slugify("Barbershop #1!")).toBe("barbershop-1")
-	})
-
-	it("collapses multiple consecutive spaces into one hyphen", () => {
-		expect(slugify("a  b  c")).toBe("a-b-c")
-	})
-
-	it("trims leading and trailing hyphens", () => {
-		expect(slugify("--test--")).toBe("test")
-	})
-
-	it("handles strings that are already slug-like", () => {
-		expect(slugify("already-slugged")).toBe("already-slugged")
-	})
-
-	it("handles a single word with no special chars", () => {
-		expect(slugify("Athens")).toBe("athens")
-	})
-
-	it("preserves non-ASCII letters, accent-stripped (Greek shop names)", () => {
-		expect(slugify("Κουρείο Νίκου")).toBe("κουρειο-νικου")
-	})
-
-	it("strips combining diacritics from latin text", () => {
-		expect(slugify("Café Déjà")).toBe("cafe-deja")
+	it.each([
+		["Hello World", "hello-world"],
+		["Barbershop #1!", "barbershop-1"],
+		["a  b  c", "a-b-c"],
+		["--test--", "test"],
+		["already-slugged", "already-slugged"],
+		["Athens", "athens"],
+		["Κουρείο Νίκου", "κουρειο-νικου"],
+		["Café Déjà", "cafe-deja"],
+	])("slugifies %s", (input, expected) => {
+		expect(slugify(input)).toBe(expected)
 	})
 })

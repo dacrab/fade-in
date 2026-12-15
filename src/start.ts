@@ -3,11 +3,7 @@ import { clerkMiddleware } from "@clerk/tanstack-react-start/server"
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start"
 import { clerkProxyEnv } from "#/lib/env"
 
-/**
- * Serves Clerk's Frontend API under `/__clerk`. Clerk is configured with a
- * path-based proxy for this domain, so ClerkJS assets and API calls must be
- * forwarded to Clerk from our own origin.
- */
+/** Forward Clerk Frontend API under `/__clerk` from our own origin. */
 const PROXY_PATH = "/__clerk"
 
 const clerkProxy = createMiddleware().server(({ request, next }) => {
@@ -21,17 +17,11 @@ const clerkProxy = createMiddleware().server(({ request, next }) => {
 	})
 })
 
-/**
- * Defining `src/start.ts` opts out of TanStack Start's automatic middleware,
- * so CSRF protection for server functions must be registered explicitly here
- * alongside Clerk's auth middleware.
- */
+/** Defining `src/start.ts` opts out of automatic middleware, so register CSRF explicitly. */
 export const startInstance = createStart(() => ({
 	requestMiddleware: [
 		clerkProxy,
-		// Only server function calls need CSRF checks. Applying this to page
-		// requests rejects normal navigations, which arrive as `Sec-Fetch-Site:
-		// none` or `cross-site`.
+		// Page navigations arrive as cross-site/none, so scope CSRF to server functions.
 		createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === "serverFn" }),
 		clerkMiddleware(),
 	],

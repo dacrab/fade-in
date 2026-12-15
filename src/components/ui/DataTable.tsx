@@ -17,8 +17,6 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SkeletonRows } from "./Skeleton"
 
-// No internal pagination: callers page with Convex load-more over the full
-// data set, and sorting/filtering apply to everything loaded so far.
 const features = tableFeatures({
 	columnFilteringFeature,
 	columnVisibilityFeature,

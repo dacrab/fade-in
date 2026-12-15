@@ -53,8 +53,7 @@ export const create = mutation({
 			createdAt: Date.now(),
 		})
 
-		// Incremental average: the shop stores the exact (unrounded) mean and
-		// clients round to one decimal for display.
+		// Store the exact mean; clients round to one decimal for display.
 		const prevCount = shop.reviewCount
 		const nextCount = prevCount + 1
 		const nextRating = (shop.rating * prevCount + args.rating) / nextCount

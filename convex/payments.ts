@@ -5,12 +5,7 @@ import type { Id } from "./_generated/dataModel"
 import { action } from "./_generated/server"
 import { publicSiteUrlSchema } from "./lib/env"
 
-/**
- * Public app URL used for payment redirects. This is the Vercel deployment, not
- * `CONVEX_SITE_URL` — Convex reserves that name for its own HTTP-actions domain
- * (`https://<deployment>.convex.site`), so using it here would send customers
- * away from the app after checkout.
- */
+/** Public app URL for redirects (CONVEX_SITE_URL is Convex's own HTTP domain). */
 function publicSiteUrl(): string {
 	const parsed = publicSiteUrlSchema.safeParse(process.env["PUBLIC_SITE_URL"])
 	if (!parsed.success) {
@@ -75,8 +70,7 @@ export const createCheckoutSession = action({
 					(error.success && (error.data.detail?.[0]?.msg || error.data.error)) || "Polar API error"
 				throw new ConvexError(message)
 			}
-			// Polar's API is an external contract: parse instead of casting so a
-			// payload change fails loudly here instead of mistyping downstream.
+			// Parse Polar's external contract so payload changes fail loudly.
 			checkout = polarCheckoutSchema.parse(data)
 
 			await ctx.runMutation(internal.appointments.setPolarCheckout, {
@@ -84,8 +78,7 @@ export const createCheckoutSession = action({
 				polarCheckoutId: checkout.id,
 			})
 		} catch (err) {
-			// The slot was reserved but payment never started (or checkout was not
-			// persisted). Free the slot so it isn't permanently orphaned.
+			// Free the reserved slot if checkout could not start or persist.
 			await ctx.runMutation(internal.appointments.removeUnpaidOrphan, { id: appointmentId })
 			throw err
 		}

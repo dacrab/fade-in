@@ -39,8 +39,7 @@ function BarbershopsPage() {
 	const [showFilters, setShowFilters] = useState(false)
 	const [debouncedSearch, setDebouncedSearch] = useState(search)
 
-	// Re-sync the input state when the URL search changes (back/forward, links)
-	// so the form never drifts from the address bar.
+	// Re-sync inputs when the URL search changes (back/forward, links).
 	useEffect(() => {
 		setSearch(q ?? "")
 		setCity(cityParam ?? "")
@@ -85,8 +84,6 @@ function BarbershopsPage() {
 		setSearch("")
 		setCity("")
 		setMinRating(0)
-		// Keep the URL in sync with the reset filters so a reload
-		// or share does not silently restore them.
 		syncUrl({})
 	}
 

@@ -25,20 +25,16 @@ function initOptions(language: Language): InitOptions {
 		resources: RESOURCES,
 		lng: language,
 		fallbackLng: "en",
-		// Resources are bundled, so initialization completes synchronously and
-		// SSR never renders a frame of translation keys.
 		initAsync: false,
 		interpolation: { escapeValue: false },
 		react: { useSuspense: false },
 	}
 }
 
-// English fallback used by components rendered outside the root provider
-// (e.g. the router's error boundary).
+// Fallback for components rendered outside the root provider.
 void i18next.use(initReactI18next).init(initOptions("en"))
 
-/** A fresh instance per render on the server, so concurrent requests cannot
- * share language state. */
+/** Fresh instance per server render so requests cannot share language state. */
 export function createI18n(language: Language): I18nInstance {
 	const instance = i18next.createInstance()
 	void instance.init(initOptions(language))
@@ -73,11 +69,7 @@ export function persistLanguage(language: Language): void {
 	}
 }
 
-/**
- * Resolve the request language so the server and the hydrating client agree.
- * On the first request the server negotiates from `Accept-Language` and stores
- * the result in a cookie, which the client then reads back.
- */
+/** Resolve language on server (Accept-Language + cookie) and client (cookie) so SSR and hydration agree. */
 export const resolveLanguage = createIsomorphicFn()
 	.server((): Language => {
 		const stored = getCookie(LANGUAGE_COOKIE)

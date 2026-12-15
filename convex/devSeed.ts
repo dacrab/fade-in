@@ -30,8 +30,6 @@ const WEEK_HOURS = {
 	sunday: { open: "09:00", close: "20:00", closed: false },
 }
 
-// Categories are the shared closed union rendered by
-// `t(`business.services.categories.${category}`)` in the services page.
 const SERVICES: {
 	name: string
 	description: string
@@ -253,8 +251,7 @@ function dateToMs(date: string): number {
 /** Refuse to run against a deployment whose public site is not local. */
 function assertDevDeployment() {
 	const siteUrl = process.env["PUBLIC_SITE_URL"] ?? ""
-	// Fail closed: an unset PUBLIC_SITE_URL proves nothing about the deployment,
-	// and re-seeding a production deployment would wipe real shops.
+	// Fail closed when unset: re-seeding production would wipe real shops.
 	if (!/^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(siteUrl)) {
 		throw new Error(
 			"devSeed is development-only: set PUBLIC_SITE_URL to a localhost URL on this deployment.",
@@ -267,11 +264,8 @@ export const seedDemo = internalMutation({
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: one-off seeder, easier to read as a single script
 	handler: async (ctx) => {
 		assertDevDeployment()
-		// Remove a previous seed by slug, not by owner: `claimDemoAccount`
-		// reassigns shop ownership to a real user, and re-seeding should still
-		// replace the demo shops cleanly.
+		// Replace by slug, not owner: claimDemoAccount reassigns ownership.
 		const removedShopIds: Id<"barbershops">[] = []
-		// One pass over each small dev table; the seeder never runs on real data.
 		const [allBarbers, allServices] = await Promise.all([
 			ctx.db.query("barbers").collect(),
 			ctx.db.query("services").collect(),
@@ -313,7 +307,6 @@ export const seedDemo = internalMutation({
 				await ctx.db.delete(user._id)
 				continue
 			}
-			// Don't leave a real user's favourites pointing at deleted shops.
 			const favourites = user.favoriteShopIds
 			if (favourites.some((id) => removedShopIdSet.has(id))) {
 				await ctx.db.patch(user._id, {
@@ -438,7 +431,6 @@ export const seedDemo = internalMutation({
 				})
 				appointmentCount += 1
 
-				// Reviews on the three oldest completed visits.
 				const reviewSeed = seed.reviews[index]
 				if (index < 3 && plan.status === "completed" && reviewSeed) {
 					await ctx.db.insert("reviews", {
@@ -482,9 +474,7 @@ export const claimDemoAccount = internalMutation({
 					.filter((candidate) => !candidate.clerkId.startsWith(DEMO_CLERK_PREFIX))
 					.sort((a, b) => b._creationTime - a._creationTime)[0]
 
-		// Allow pre-provisioning a signed-in account (useful with a freshly
-		// created Clerk keyless instance) so ownership is ready before the first
-		// browser login. `ensureCurrentUser` then reuses this row by `clerkId`.
+		// Pre-provision an account so `ensureCurrentUser` reuses it by `clerkId`.
 		if (!user && args.clerkId) {
 			const id = await ctx.db.insert("users", {
 				clerkId: args.clerkId,
@@ -521,8 +511,7 @@ export const claimDemoAccount = internalMutation({
 			await ctx.db.patch(shop._id, { ownerId: user._id })
 		}
 
-		// Give the real user a barber profile in the flagship shop and clear any
-		// previous demo link so `barbers.getByUserId` resolves to exactly one row.
+		// Link one barber profile in the flagship shop, clearing previous demo links.
 		const primaryShop = shops[0]
 		if (!primaryShop) throw new Error("Demo shops not found.")
 		const barbers = await ctx.db.query("barbers").collect()
@@ -536,9 +525,7 @@ export const claimDemoAccount = internalMutation({
 			await ctx.db.patch(barber._id, { userId: user._id })
 		}
 
-		// Two latest completed visits (one reviewed, one not) plus the next
-		// confirmed visit, so the customer dashboard has history and an upcoming
-		// appointment to look at.
+		// Two latest completed visits plus the next confirmed visit.
 		const primaryAppointments = await ctx.db
 			.query("appointments")
 			.withIndex("by_shop", (q) => q.eq("barbershopId", primaryShop._id))

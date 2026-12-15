@@ -33,12 +33,9 @@ export const Route = createFileRoute("/barbershops/$slug")({
 		const url = clientEnv().VITE_CONVEX_URL
 		const shop = await preloadQuery(api.barbershops.getBySlug, { slug: params.slug }, { url })
 		const shopValue = preloadedQueryResult(shop)
-		// Throwing lets the router render `notFoundComponent` and, on the
-		// server, respond with a real 404 instead of a 200 error page.
 		if (!shopValue) throw notFound()
 
-		// Preload the rest of the page so SSR contains real content (services,
-		// barbers and reviews) instead of skeletons, and crawlers see the shop.
+		// Preload the rest so SSR contains real content instead of skeletons.
 		const [services, barbers, reviews] = await Promise.all([
 			preloadQuery(api.services.listByShop, { barbershopId: shopValue._id }, { url }),
 			preloadQuery(api.barbers.listByShop, { barbershopId: shopValue._id }, { url }),
@@ -75,9 +72,7 @@ export const Route = createFileRoute("/barbershops/$slug")({
 	component: ShopProfilePage,
 })
 
-// Both are only needed after an interaction: the booking dialog on open, the
-// QR code when the share panel is expanded. Splitting them keeps the shop page
-// itself smaller and defers the QR encoder entirely.
+// Loaded lazily: both are only needed after a user interaction.
 const BookingModal = lazy(() => import("#/components/BookingModal"))
 const QRCodeSVG = lazy(() =>
 	import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
@@ -134,7 +129,6 @@ function ShopProfileContent({
 	const today = weekdayOf(todayIso())
 
 	useEffect(() => {
-		// Computed after mount: window.location is unavailable during SSR.
 		setBookingUrl(`${window.location.origin}/barbershops/${slug}`)
 	}, [slug])
 

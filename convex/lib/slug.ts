@@ -1,7 +1,4 @@
-/**
- * URL slug that keeps Unicode letters/numbers (so Greek names survive) while
- * stripping accent marks and collapsing everything else to single hyphens.
- */
+/** Unicode-aware URL slug: keeps Greek letters, strips accents, hyphenates. */
 export function slugify(str: string): string {
 	return str
 		.normalize("NFKD")

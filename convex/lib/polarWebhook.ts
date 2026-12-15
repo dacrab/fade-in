@@ -12,7 +12,6 @@ const webhookSchema = z.object({
 
 export type PolarWebhookEvent = z.infer<typeof webhookSchema>
 
-/** Parse a verified webhook body; null means the payload shape is invalid. */
 export function parsePolarWebhook(body: string): PolarWebhookEvent | null {
 	let json: unknown
 	try {

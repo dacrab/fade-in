@@ -27,7 +27,6 @@ function HomePage() {
 
 	return (
 		<main className="bg-(--bg)">
-			{/* Hero */}
 			<section className="border-b border-(--border)">
 				<div className="page-wrap px-5 md:px-8 pt-10 md:pt-16 pb-12 md:pb-20">
 					<div className="grid items-end gap-10 lg:grid-cols-[1.04fr_0.96fr] lg:gap-16">
@@ -131,7 +130,6 @@ function HomePage() {
 				</div>
 			</section>
 
-			{/* Featured */}
 			<section className="border-b border-(--border)">
 				<div className="page-wrap px-5 md:px-8 py-14 md:py-20">
 					<div className="mb-9 flex flex-wrap items-end justify-between gap-5">
@@ -201,7 +199,6 @@ function HomePage() {
 				</div>
 			</section>
 
-			{/* How it works */}
 			<section className="border-b border-(--border)">
 				<div className="page-wrap px-5 md:px-8 py-14 md:py-20">
 					<div className="mb-10 max-w-xl">
@@ -232,7 +229,6 @@ function HomePage() {
 				</div>
 			</section>
 
-			{/* Owner CTA */}
 			<section>
 				<div className="page-wrap px-5 md:px-8 py-14 md:py-20">
 					<div className="grid overflow-hidden rounded-(--radius-lg) bg-(--ink) text-(--bg) md:grid-cols-[1.05fr_0.95fr]">

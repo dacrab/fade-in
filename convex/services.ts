@@ -56,8 +56,7 @@ export const update = mutation({
 
 		await requireOwner(ctx, service.barbershopId)
 
-		// Validate the merged result so a partial patch can't slip an invalid
-		// price or duration past the checks.
+		// Validate merged values so partial patches cannot bypass bounds.
 		assertValidPrice(args.price ?? service.price)
 		assertValidDuration(args.durationMinutes ?? service.durationMinutes)
 

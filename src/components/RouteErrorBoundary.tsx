@@ -27,7 +27,6 @@ class Boundary extends Component<Props, State> {
 	}
 }
 
-/** Keying by pathname resets the boundary on navigation. */
 export default function RouteErrorBoundary({ fallback, children }: Props) {
 	const pathname = useRouterState({ select: (state) => state.location.pathname })
 	return (
