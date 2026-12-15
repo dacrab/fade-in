@@ -3,6 +3,7 @@ import { v } from "convex/values"
 import {
 	appointmentStatusValidator,
 	paymentStatusValidator,
+	serviceCategoryValidator,
 	socialLinksValidator,
 	userRoleValidator,
 	workingHoursValidator,
@@ -11,11 +12,11 @@ import {
 export default defineSchema({
 	users: defineTable({
 		clerkId: v.string(),
-		name: v.optional(v.string()),
+		name: v.string(),
 		email: v.string(),
 		phone: v.optional(v.string()),
-		role: v.optional(userRoleValidator),
-		favoriteShopIds: v.optional(v.array(v.id("barbershops"))),
+		role: userRoleValidator,
+		favoriteShopIds: v.array(v.id("barbershops")),
 	})
 		.index("by_clerkId", ["clerkId"])
 		.index("by_email", ["email"]),
@@ -40,8 +41,6 @@ export default defineSchema({
 	})
 		.index("by_slug", ["slug"])
 		.index("by_owner", ["ownerId"])
-		.index("by_city_active", ["city", "isActive"])
-		.index("by_active", ["isActive"])
 		.index("by_active_rating", ["isActive", "rating"])
 		.index("by_city_active_rating", ["city", "isActive", "rating"])
 		.index("by_active_verified_rating", ["isActive", "isVerified", "rating"])
@@ -67,7 +66,7 @@ export default defineSchema({
 		description: v.optional(v.string()),
 		price: v.number(),
 		durationMinutes: v.number(),
-		category: v.string(),
+		category: serviceCategoryValidator,
 		isActive: v.boolean(),
 	}).index("by_shop_active", ["barbershopId", "isActive"]),
 

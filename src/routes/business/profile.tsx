@@ -55,9 +55,15 @@ const DEFAULT_DAY = {
 type WorkingHoursForm = Record<WeekDay, { open: string; close: string; closed: boolean }>
 
 function hoursFor(wh: Doc<"barbershops">["workingHours"]): WorkingHoursForm {
-	return Object.fromEntries(
-		WEEK_DAYS.map((d) => [d, { ...(wh?.[d] ?? DEFAULT_DAY) }]),
-	) as WorkingHoursForm
+	return {
+		monday: { ...(wh?.monday ?? DEFAULT_DAY) },
+		tuesday: { ...(wh?.tuesday ?? DEFAULT_DAY) },
+		wednesday: { ...(wh?.wednesday ?? DEFAULT_DAY) },
+		thursday: { ...(wh?.thursday ?? DEFAULT_DAY) },
+		friday: { ...(wh?.friday ?? DEFAULT_DAY) },
+		saturday: { ...(wh?.saturday ?? DEFAULT_DAY) },
+		sunday: { ...(wh?.sunday ?? DEFAULT_DAY) },
+	}
 }
 
 // Empty or non-numeric coordinate inputs are omitted from the payload so the

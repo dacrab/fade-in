@@ -471,14 +471,8 @@ export const getBookingDetails = query({
 			barber?.userId === user._id
 		if (!allowed) return null
 
-		const shopServices = await ctx.db
-			.query("services")
-			.withIndex("by_shop_active", (q) =>
-				q.eq("barbershopId", appointment.barbershopId).eq("isActive", true),
-			)
-			.collect()
-		const bookedIds = new Set(appointment.serviceIds)
-		const services = shopServices.filter((service) => bookedIds.has(service._id))
+		const serviceDocs = await Promise.all(appointment.serviceIds.map((id) => ctx.db.get(id)))
+		const services = serviceDocs.flatMap((service) => (service?.isActive ? [service] : []))
 
 		return { appointment, shop, services, barber }
 	},

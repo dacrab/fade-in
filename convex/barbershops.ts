@@ -31,30 +31,22 @@ export const list = query({
 		}
 
 		if (city) {
-			if (minRating !== undefined) {
-				return ctx.db
-					.query("barbershops")
-					.withIndex("by_city_active_rating", (q) =>
-						q.eq("city", city).eq("isActive", true).gte("rating", minRating),
-					)
-					.order("desc")
-					.paginate(args.paginationOpts)
-			}
 			return ctx.db
 				.query("barbershops")
-				.withIndex("by_city_active", (q) => q.eq("city", city).eq("isActive", true))
-				.paginate(args.paginationOpts)
-		}
-		if (minRating !== undefined) {
-			return ctx.db
-				.query("barbershops")
-				.withIndex("by_active_rating", (q) => q.eq("isActive", true).gte("rating", minRating))
+				.withIndex("by_city_active_rating", (q) => {
+					const range = q.eq("city", city).eq("isActive", true)
+					return minRating !== undefined ? range.gte("rating", minRating) : range
+				})
 				.order("desc")
 				.paginate(args.paginationOpts)
 		}
 		return ctx.db
 			.query("barbershops")
-			.withIndex("by_active", (q) => q.eq("isActive", true))
+			.withIndex("by_active_rating", (q) => {
+				const range = q.eq("isActive", true)
+				return minRating !== undefined ? range.gte("rating", minRating) : range
+			})
+			.order("desc")
 			.paginate(args.paginationOpts)
 	},
 })

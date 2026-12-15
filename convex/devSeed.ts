@@ -2,6 +2,7 @@ import { v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import { internalMutation } from "./_generated/server"
 import { addMinutes } from "./lib/slots"
+import type { ServiceCategory } from "./validators"
 
 /**
  * Development-only demo data. These mutations are internal (no browser auth
@@ -29,9 +30,15 @@ const WEEK_HOURS = {
 	sunday: { open: "09:00", close: "20:00", closed: false },
 }
 
-// Categories must match the app vocabulary in src/routes/business/services.tsx,
-// whose list page renders t(`business.services.categories.${category}`).
-const SERVICES = [
+// Categories are the shared closed union rendered by
+// `t(`business.services.categories.${category}`)` in the services page.
+const SERVICES: {
+	name: string
+	description: string
+	price: number
+	durationMinutes: number
+	category: ServiceCategory
+}[] = [
 	{
 		name: "Signature Haircut",
 		description: "Consultation, precision cut and styling with a hot towel finish.",
@@ -308,7 +315,7 @@ export const seedDemo = internalMutation({
 			}
 			// Don't leave a real user's favourites pointing at deleted shops.
 			const favourites = user.favoriteShopIds
-			if (favourites?.some((id) => removedShopIdSet.has(id))) {
+			if (favourites.some((id) => removedShopIdSet.has(id))) {
 				await ctx.db.patch(user._id, {
 					favoriteShopIds: favourites.filter((id) => !removedShopIdSet.has(id)),
 				})
@@ -323,6 +330,7 @@ export const seedDemo = internalMutation({
 					name: owner.name,
 					email: owner.email,
 					role: "owner",
+					favoriteShopIds: [],
 				}),
 			)
 		}
@@ -335,6 +343,7 @@ export const seedDemo = internalMutation({
 					name: customer.name,
 					email: customer.email,
 					role: "customer",
+					favoriteShopIds: [],
 				}),
 			)
 		}
@@ -482,6 +491,7 @@ export const claimDemoAccount = internalMutation({
 				email: args.email?.trim() ?? "",
 				name: args.name ?? args.email ?? "Demo User",
 				role: "customer",
+				favoriteShopIds: [],
 			})
 			user = (await ctx.db.get(id)) ?? undefined
 		}

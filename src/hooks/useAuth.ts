@@ -9,7 +9,7 @@ export interface Viewer {
 	name: string
 	email: string
 	role: UserRole
-	favoriteShopIds: NonNullable<Doc<"users">["favoriteShopIds"]>
+	favoriteShopIds: Doc<"users">["favoriteShopIds"]
 }
 
 export function useAuth(): { user: Viewer | null; loading: boolean } {
@@ -22,10 +22,10 @@ export function useAuth(): { user: Viewer | null; loading: boolean } {
 			viewer
 				? {
 						id: viewer._id,
-						name: viewer.name ?? viewer.email,
+						name: viewer.name || viewer.email,
 						email: viewer.email,
 						role: parseUserRole(viewer.role),
-						favoriteShopIds: viewer.favoriteShopIds ?? [],
+						favoriteShopIds: viewer.favoriteShopIds,
 					}
 				: null,
 		[viewer],

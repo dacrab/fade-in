@@ -14,6 +14,9 @@ import { showToast } from "./ui/Toast"
 
 type Step = 1 | 2 | 3 | 4
 
+const PREV_STEP: Record<Step, Step> = { 1: 1, 2: 1, 3: 2, 4: 3 }
+const NEXT_STEP: Record<Step, Step> = { 1: 2, 2: 3, 3: 4, 4: 4 }
+
 type BookingPayload = {
 	barbershopId: Id<"barbershops">
 	barberId: Id<"barbers">
@@ -397,7 +400,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 					{step > 1 && (
 						<button
 							type="button"
-							onClick={() => setStep((s) => (s > 1 ? ((s - 1) as Step) : s))}
+							onClick={() => setStep((s) => PREV_STEP[s])}
 							className="btn btn-secondary"
 						>
 							<ChevronLeft size={16} /> {t("common.back")}
@@ -405,9 +408,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 					)}
 					<button
 						type="button"
-						onClick={() =>
-							step === 4 ? void handleConfirm() : setStep((s) => (s < 4 ? ((s + 1) as Step) : s))
-						}
+						onClick={() => (step === 4 ? void handleConfirm() : setStep((s) => NEXT_STEP[s]))}
 						disabled={!canNext || loading}
 						className="btn btn-primary flex-1"
 					>

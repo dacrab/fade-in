@@ -2,7 +2,7 @@ import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { requireOwner } from "./lib/auth"
 import { definedPatch } from "./lib/definedPatch"
-import { assertValidDuration } from "./validators"
+import { assertValidDuration, serviceCategoryValidator } from "./validators"
 
 function assertValidPrice(price: number) {
 	if (!(price > 0)) throw new ConvexError("Price must be greater than zero")
@@ -25,7 +25,7 @@ export const create = mutation({
 		description: v.optional(v.string()),
 		price: v.number(),
 		durationMinutes: v.number(),
-		category: v.string(),
+		category: serviceCategoryValidator,
 	},
 	handler: async (ctx, args) => {
 		assertValidPrice(args.price)
@@ -47,7 +47,7 @@ export const update = mutation({
 		description: v.optional(v.string()),
 		price: v.optional(v.number()),
 		durationMinutes: v.optional(v.number()),
-		category: v.optional(v.string()),
+		category: v.optional(serviceCategoryValidator),
 		isActive: v.optional(v.boolean()),
 	},
 	handler: async (ctx, args) => {

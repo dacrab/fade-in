@@ -22,6 +22,21 @@ export const appointmentStatusValidator = v.union(
 
 export const paymentStatusValidator = v.union(v.literal("unpaid"), v.literal("paid"))
 
+export const SERVICE_CATEGORIES = [
+	"haircut",
+	"beard",
+	"shave",
+	"coloring",
+	"treatment",
+	"other",
+] as const
+
+export type ServiceCategory = (typeof SERVICE_CATEGORIES)[number]
+
+export const serviceCategoryValidator = v.union(
+	...SERVICE_CATEGORIES.map((category) => v.literal(category)),
+)
+
 /** Duration bounds the schema validator cannot express (v.number() has no range). */
 export function assertValidDuration(durationMinutes: number) {
 	if (!(durationMinutes >= 1 && durationMinutes <= MAX_DURATION_MINUTES))

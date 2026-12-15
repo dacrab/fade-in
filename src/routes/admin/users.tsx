@@ -29,12 +29,12 @@ function AdminUsers() {
 	const columns: ColumnDef<TableFeatures, Doc<"users">>[] = [
 		{
 			header: t("admin.users.colName"),
-			accessorFn: (row) => row.name ?? "",
+			accessorFn: (row) => row.name,
 			enableSorting: true,
 			cell: ({ row }) => (
 				<div className="flex items-center gap-2 min-w-0">
 					<div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 bg-(--gold) text-black">
-						{row.original.name?.charAt(0).toUpperCase() ?? "?"}
+						{row.original.name.charAt(0).toUpperCase()}
 					</div>
 					<span className="main-sm truncate">{row.original.name}</span>
 				</div>

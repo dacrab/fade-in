@@ -22,7 +22,7 @@ function ProfilePage() {
 
 	useEffect(() => {
 		if (!viewer) return
-		setForm({ name: viewer.name ?? viewer.email, phone: viewer.phone ?? "" })
+		setForm({ name: viewer.name, phone: viewer.phone ?? "" })
 	}, [viewer])
 
 	const handleSave = async (e: FormEvent) => {
@@ -48,10 +48,10 @@ function ProfilePage() {
 				<div className="card p-6">
 					<div className="flex items-center gap-3 mb-6 pb-5 border-b border-(--border)">
 						<div className="w-10 h-10 rounded-lg bg-(--gold)/10 flex items-center justify-center text-sm font-bold text-(--gold)">
-							{(viewer?.name ?? viewer?.email)?.[0]?.toUpperCase() ?? "?"}
+							{viewer?.name.charAt(0).toUpperCase() ?? "?"}
 						</div>
 						<div>
-							<div className="strong-sm">{viewer?.name ?? viewer?.email}</div>
+							<div className="strong-sm">{viewer?.name}</div>
 							<div className="muted-xs">{viewer?.email}</div>
 						</div>
 						<span className="ml-auto badge badge-gold text-[10px]">{parseUserRole(viewer?.role)}</span>

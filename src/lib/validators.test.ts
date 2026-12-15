@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import { isOwnerOrAdmin, parseId, parseUserRole } from "#/types"
 import { definedPatch } from "../../convex/lib/definedPatch"
 import { escapeHtml } from "../../convex/lib/escapeHtml"
-import { assertValidDuration, assertValidWorkingHours } from "../../convex/validators"
+import {
+	assertValidDuration,
+	assertValidWorkingHours,
+	SERVICE_CATEGORIES,
+	serviceCategoryValidator,
+} from "../../convex/validators"
 
 describe("assertValidDuration", () => {
 	it("accepts the inclusive 1..480 minute range", () => {
@@ -44,6 +49,18 @@ describe("assertValidWorkingHours", () => {
 				monday: { open: "09:00", close: "09:00", closed: false },
 			}),
 		).toThrow("Closing time must be after opening time")
+	})
+})
+
+describe("serviceCategoryValidator", () => {
+	it("accepts exactly the categories exposed to the service form", () => {
+		expect(serviceCategoryValidator.kind).toBe("union")
+		expect(
+			serviceCategoryValidator.members.map((member) =>
+				member.kind === "literal" ? member.value : null,
+			),
+		).toEqual([...SERVICE_CATEGORIES])
+		expect(new Set(SERVICE_CATEGORIES).size).toBe(SERVICE_CATEGORIES.length)
 	})
 })
 

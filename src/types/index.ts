@@ -12,7 +12,7 @@ export function parseId<T extends TableNames | SystemTableNames>(id: string): Id
 	return ID_RE.test(id) ? (id as Id<T>) : null
 }
 
-export type UserRole = NonNullable<Doc<"users">["role"]>
+export type UserRole = Doc<"users">["role"]
 
 export function parseUserRole(role: string | null | undefined): UserRole {
 	if (role === "customer" || role === "owner" || role === "barber" || role === "admin") return role

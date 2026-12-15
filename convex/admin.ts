@@ -9,8 +9,7 @@ export const overview = query({
 
 		const roleCounts = { customer: 0, owner: 0, barber: 0, admin: 0 }
 		for await (const user of ctx.db.query("users")) {
-			const role = user.role ?? "customer"
-			roleCounts[role]++
+			roleCounts[user.role]++
 		}
 
 		let totalShops = 0

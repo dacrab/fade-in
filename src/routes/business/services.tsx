@@ -10,6 +10,7 @@ import { useFormatters } from "#/hooks/useFormatters"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
 import { definedPatch } from "../../../convex/lib/definedPatch"
+import { SERVICE_CATEGORIES, type ServiceCategory } from "../../../convex/validators"
 
 export const Route = createFileRoute("/business/services")({ component: BusinessServices })
 
@@ -18,7 +19,7 @@ interface ServiceForm {
 	description: string
 	price: string
 	durationMinutes: string
-	category: string
+	category: ServiceCategory
 }
 
 const EMPTY_FORM: ServiceForm = {
@@ -28,7 +29,6 @@ const EMPTY_FORM: ServiceForm = {
 	durationMinutes: "30",
 	category: "haircut",
 }
-const CATEGORIES = ["haircut", "beard", "shave", "coloring", "treatment", "other"] as const
 
 function BusinessServices() {
 	const { t } = useTranslation()
@@ -125,7 +125,7 @@ function BusinessServices() {
 							value={crud.form.category}
 							onChange={crud.setField("category")}
 						>
-							{CATEGORIES.map((c) => (
+							{SERVICE_CATEGORIES.map((c) => (
 								<option key={c} value={c}>
 									{t(`business.services.categories.${c}`)}
 								</option>

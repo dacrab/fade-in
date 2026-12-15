@@ -93,14 +93,14 @@ export default function Header() {
 								trigger={
 									<button
 										type="button"
-										aria-label={user.name ?? user.email}
+										aria-label={user.name}
 										className="flex items-center gap-2 rounded-full p-1 pr-1 transition-colors hover:bg-(--bg-input) cursor-pointer md:pr-3"
 									>
 										<span className="w-8 h-8 rounded-full bg-(--ink) text-(--bg) flex items-center justify-center text-xs font-medium">
-											{(user.name ?? user.email)?.[0]?.toUpperCase() ?? "?"}
+											{user.name?.[0]?.toUpperCase() ?? "?"}
 										</span>
 										<span className="hidden md:block main-sm font-medium max-w-[9rem] truncate">
-											{user.name ?? user.email}
+											{user.name}
 										</span>
 									</button>
 								}

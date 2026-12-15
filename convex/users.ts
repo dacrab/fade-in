@@ -45,6 +45,7 @@ export const ensureCurrentUser = mutation({
 			email: (identity.email ?? "").toLowerCase(),
 			name: identity.name ?? identity.email ?? "",
 			role: args.role ?? "customer",
+			favoriteShopIds: [],
 		})
 		const created = await ctx.db.get(newId)
 		if (!created) throw new ConvexError("Failed to create user")
@@ -60,7 +61,7 @@ export const toggleFavorite = mutation({
 		const shop = await ctx.db.get(args.barbershopId)
 		if (!shop?.isActive) throw new ConvexError("Shop is not available")
 
-		const favorites = user.favoriteShopIds ?? []
+		const favorites = user.favoriteShopIds
 		const exists = favorites.some((id) => id === args.barbershopId)
 
 		return ctx.db.patch(user._id, {
