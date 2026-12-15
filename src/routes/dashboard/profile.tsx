@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next"
 import { withToast } from "#/components/ui/Toast"
 import { parseUserRole } from "#/types"
 import { api } from "../../../convex/_generated/api"
+import { definedPatch } from "../../../convex/lib/definedPatch"
 
 export const Route = createFileRoute("/dashboard/profile")({ component: ProfilePage })
 
@@ -29,7 +30,7 @@ function ProfilePage() {
 		if (!viewer) return
 		setSaving(true)
 		await withToast(
-			() => updateProfile({ name: form.name, phone: form.phone || undefined }),
+			() => updateProfile(definedPatch({ name: form.name, phone: form.phone || undefined })),
 			t("dashboard.profileSaved"),
 			t("errors.profileFailed"),
 		)

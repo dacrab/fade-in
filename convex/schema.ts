@@ -1,6 +1,12 @@
 import { defineSchema, defineTable } from "convex/server"
 import { v } from "convex/values"
-import { socialLinksValidator, workingHoursValidator } from "./validators"
+import {
+	appointmentStatusValidator,
+	paymentStatusValidator,
+	socialLinksValidator,
+	userRoleValidator,
+	workingHoursValidator,
+} from "./validators"
 
 export default defineSchema({
 	users: defineTable({
@@ -8,9 +14,7 @@ export default defineSchema({
 		name: v.optional(v.string()),
 		email: v.string(),
 		phone: v.optional(v.string()),
-		role: v.optional(
-			v.union(v.literal("customer"), v.literal("owner"), v.literal("barber"), v.literal("admin")),
-		),
+		role: v.optional(userRoleValidator),
 		favoriteShopIds: v.optional(v.array(v.id("barbershops"))),
 	})
 		.index("by_clerkId", ["clerkId"])
@@ -76,15 +80,10 @@ export default defineSchema({
 		startTime: v.string(),
 		endTime: v.string(),
 		totalPrice: v.number(),
-		status: v.union(
-			v.literal("pending"),
-			v.literal("confirmed"),
-			v.literal("completed"),
-			v.literal("cancelled"),
-		),
+		status: appointmentStatusValidator,
 		notes: v.optional(v.string()),
 		polarCheckoutId: v.optional(v.string()),
-		paymentStatus: v.optional(v.union(v.literal("unpaid"), v.literal("paid"))),
+		paymentStatus: v.optional(paymentStatusValidator),
 		createdAt: v.number(),
 	})
 		.index("by_customer", ["customerId"])

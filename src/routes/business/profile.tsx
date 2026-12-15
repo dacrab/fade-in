@@ -4,14 +4,19 @@ import { PlusCircle, Save, X } from "lucide-react"
 import type { ChangeEvent, FormEvent } from "react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { z } from "zod"
 import { showToast, withToast } from "#/components/ui/Toast"
 import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
+import { parseId } from "#/types"
 import { api } from "../../../convex/_generated/api"
-import type { Doc, Id } from "../../../convex/_generated/dataModel"
+import type { Doc } from "../../../convex/_generated/dataModel"
+import { definedPatch } from "../../../convex/lib/definedPatch"
 import { SLOT_CONFIG, WEEK_DAYS, type WeekDay } from "../../../convex/lib/slots"
 import { slugify } from "../../../convex/lib/slug"
 
 export const Route = createFileRoute("/business/profile")({ component: BusinessProfile })
+
+const uploadResponseSchema = z.object({ storageId: z.string() })
 
 interface ShopForm {
 	name: string
@@ -123,7 +128,9 @@ function BusinessProfile() {
 				body: file,
 			})
 			if (!res.ok) throw new Error("Upload failed")
-			const { storageId } = (await res.json()) as { storageId: Id<"_storage"> }
+			const parsed = uploadResponseSchema.safeParse(await res.json())
+			const storageId = parsed.success ? parseId<"_storage">(parsed.data.storageId) : null
+			if (!storageId) throw new Error("Upload failed")
 			await addImage({ id: shop._id, storageId })
 		} catch {
 			showToast(t("business.profile.uploadFailed"), "error")
@@ -139,7 +146,7 @@ function BusinessProfile() {
 			return
 		}
 		setSaving(true)
-		const payload = {
+		const payload = definedPatch({
 			name: form.name,
 			description: form.description || undefined,
 			phone: form.phone || undefined,
@@ -147,13 +154,13 @@ function BusinessProfile() {
 			city: form.city,
 			lat: coord(form.lat),
 			lng: coord(form.lng),
-			socialLinks: {
+			socialLinks: definedPatch({
 				instagram: form.instagram || undefined,
 				facebook: form.facebook || undefined,
 				website: form.website || undefined,
-			},
+			}),
 			workingHours: hours,
-		}
+		})
 		const result = await withToast(
 			() =>
 				shop

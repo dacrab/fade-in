@@ -1,6 +1,7 @@
 import { httpRouter } from "convex/server"
 import { internal } from "./_generated/api"
 import { httpAction } from "./_generated/server"
+import { parsePolarWebhook } from "./lib/polarWebhook"
 
 const http = httpRouter()
 
@@ -55,24 +56,18 @@ http.route({
 		const signature = request.headers.get("webhook-signature")
 		if (!signature) return new Response("Missing signature", { status: 400 })
 
-		const secret = process.env.POLAR_WEBHOOK_SECRET
+		const secret = process.env["POLAR_WEBHOOK_SECRET"]
 		if (!secret) return new Response("Missing Polar webhook secret", { status: 500 })
 
 		if (!(await verifySignature(body, signature, secret))) {
 			return new Response("Invalid signature", { status: 400 })
 		}
 
-		let event: { type?: unknown; data?: { status?: unknown; id?: unknown } }
-		try {
-			event = JSON.parse(body)
-		} catch {
-			return new Response("Invalid JSON", { status: 400 })
-		}
+		const event = parsePolarWebhook(body)
+		if (!event) return new Response("Invalid JSON", { status: 400 })
 
 		const checkoutId = event.data?.id
-		if (typeof checkoutId !== "string" || !checkoutId) {
-			return new Response("OK", { status: 200 })
-		}
+		if (!checkoutId) return new Response("OK", { status: 200 })
 
 		// A completed checkout arrives as checkout.updated with status "succeeded";
 		// checkout.created only signals initiation. An expired checkout releases

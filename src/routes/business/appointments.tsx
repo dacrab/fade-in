@@ -24,7 +24,7 @@ function BusinessAppointments() {
 	const { shop } = useBusinessOutlet()
 	const appointments = useQuery(
 		api.appointments.listByShop,
-		shop ? { barbershopId: shop._id, date: selectedDate || undefined } : "skip",
+		shop ? { barbershopId: shop._id, ...(selectedDate ? { date: selectedDate } : {}) } : "skip",
 	)
 	const updateStatus = useMutation(api.appointments.updateStatus)
 

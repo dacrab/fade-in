@@ -9,6 +9,7 @@ import {
 	overlaps,
 	SLOT_CONFIG,
 	timeToMinutes,
+	type WeekDay,
 	weekdayOf,
 } from "./slots"
 
@@ -48,7 +49,7 @@ export async function findConflicts(
  */
 export function dayWindow(
 	shopHours: Doc<"barbershops">["workingHours"],
-	weekday: ReturnType<typeof weekdayOf>,
+	weekday: WeekDay,
 ): { closed: boolean; window?: DayWindow } {
 	const shopDay = shopHours?.[weekday]
 	if (shopDay?.closed) return { closed: true }
@@ -122,23 +123,24 @@ export function assertDurationMatches(
  * who can take each start time (backs the "any barber" booking option).
  */
 export function slotOptionsByBarber(
-	appointments: Doc<"appointments">[],
-	barbers: Doc<"barbers">[],
+	appointments: readonly Pick<Doc<"appointments">, "barberId" | "startTime" | "endTime">[],
+	barbers: readonly Pick<Doc<"barbers">, "_id">[],
 	shopHours: Doc<"barbershops">["workingHours"],
-	weekday: ReturnType<typeof weekdayOf>,
+	weekday: WeekDay,
 	durationMinutes: number,
 ): { startTime: string; barberId: Id<"barbers"> }[] {
-	const byBarber = new Map<string, Doc<"appointments">[]>()
+	const byBarber = new Map<string, Pick<Doc<"appointments">, "startTime" | "endTime">[]>()
 	for (const appt of appointments) {
 		const list = byBarber.get(appt.barberId)
 		if (list) list.push(appt)
 		else byBarber.set(appt.barberId, [appt])
 	}
 
+	const { closed, window } = dayWindow(shopHours, weekday)
+	if (closed) return []
+
 	const earliest = new Map<string, Id<"barbers">>()
 	for (const barber of barbers) {
-		const { closed, window } = dayWindow(shopHours, weekday)
-		if (closed) continue
 		for (const startTime of generateSlots(durationMinutes, byBarber.get(barber._id) ?? [], window)) {
 			if (!earliest.has(startTime)) earliest.set(startTime, barber._id)
 		}

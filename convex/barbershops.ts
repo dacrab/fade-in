@@ -2,13 +2,9 @@ import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { getCurrentUser, requireAdmin, requireOwner, requireUser } from "./lib/auth"
+import { definedPatch } from "./lib/definedPatch"
 import { slugify } from "./lib/slug"
-import {
-	assertValidWorkingHours,
-	definedPatch,
-	socialLinksValidator,
-	workingHoursValidator,
-} from "./validators"
+import { assertValidWorkingHours, socialLinksValidator, workingHoursValidator } from "./validators"
 
 export const list = query({
 	args: {

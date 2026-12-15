@@ -8,6 +8,7 @@ import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useCrudForm } from "#/hooks/useCrudForm"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
+import { definedPatch } from "../../../convex/lib/definedPatch"
 
 export const Route = createFileRoute("/business/barbers")({ component: BusinessBarbers })
 
@@ -34,12 +35,14 @@ function BusinessBarbers() {
 			if (!shop) return null
 			const payload = {
 				name: form.name,
-				bio: form.bio || undefined,
 				specializations: form.specializations
 					.split(",")
 					.map((s) => s.trim())
 					.filter(Boolean),
-				accountEmail: form.accountEmail.trim() || undefined,
+				...definedPatch({
+					bio: form.bio || undefined,
+					accountEmail: form.accountEmail.trim() || undefined,
+				}),
 			}
 			return editId
 				? updateBarber({ id: editId, ...payload })

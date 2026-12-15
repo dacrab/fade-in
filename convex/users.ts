@@ -2,7 +2,7 @@ import { paginationOptsValidator } from "convex/server"
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { getCurrentUser, requireAdmin, requireUser } from "./lib/auth"
-import { definedPatch } from "./validators"
+import { definedPatch } from "./lib/definedPatch"
 
 export const getViewer = query({
 	args: {},

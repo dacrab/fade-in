@@ -3,19 +3,13 @@ import { MapPin } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Barbershop } from "#/types"
+import { escapeHtml } from "../../convex/lib/escapeHtml"
 
 const leafletPromise = import("leaflet")
 
 interface MapViewProps {
 	shops: Barbershop[]
 	onShopClick?: (slug: string) => void
-}
-
-function escapeHtml(str: string): string {
-	return str.replace(
-		/[&<>"']/g,
-		(ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch] ?? ch,
-	)
 }
 
 const hasCoords = (s: Barbershop): s is Barbershop & { lat: number; lng: number } =>

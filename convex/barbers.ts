@@ -1,7 +1,7 @@
 import { ConvexError, v } from "convex/values"
 import { type MutationCtx, mutation, query } from "./_generated/server"
 import { requireOwner } from "./lib/auth"
-import { definedPatch } from "./validators"
+import { definedPatch } from "./lib/definedPatch"
 
 async function resolveAccountUser(ctx: MutationCtx, email?: string) {
 	const normalized = email?.trim()
@@ -53,7 +53,7 @@ export const create = mutation({
 		return ctx.db.insert("barbers", {
 			...rest,
 			specializations: specializations ?? [],
-			userId: user?._id,
+			...(user ? { userId: user._id } : {}),
 			isActive: true,
 		})
 	},

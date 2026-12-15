@@ -1,3 +1,4 @@
+import type { SystemTableNames } from "convex/server"
 import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel"
 
 const ID_RE = /^[a-z0-9]{32}$/
@@ -7,7 +8,7 @@ const ID_RE = /^[a-z0-9]{32}$/
  * Returns null instead of mistyping garbage as `Id<T>`; the server-side
  * `v.id()` validator remains the authoritative check.
  */
-export function parseId<T extends TableNames>(id: string): Id<T> | null {
+export function parseId<T extends TableNames | SystemTableNames>(id: string): Id<T> | null {
 	return ID_RE.test(id) ? (id as Id<T>) : null
 }
 

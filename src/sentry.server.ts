@@ -1,8 +1,6 @@
 import * as Sentry from "@sentry/node"
+import { serverSentryEnv } from "#/lib/env"
 
 export function initServerSentry() {
-	Sentry.init({
-		dsn: process.env.SENTRY_DSN,
-		environment: process.env.VERCEL_ENV || process.env.NODE_ENV || "development",
-	})
+	Sentry.init(serverSentryEnv())
 }

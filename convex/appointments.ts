@@ -10,6 +10,7 @@ import {
 	query,
 } from "./_generated/server"
 import { getCurrentUser, requireAdmin, requireOwner, requireUser } from "./lib/auth"
+import { definedPatch } from "./lib/definedPatch"
 import {
 	activeAppointmentsForBarber,
 	assertBookableSlot,
@@ -20,7 +21,7 @@ import {
 	slotOptionsByBarber,
 } from "./lib/scheduling"
 import { generateSlots, weekdayOf } from "./lib/slots"
-import { appointmentStatusValidator, MAX_DURATION_MINUTES } from "./validators"
+import { appointmentStatusValidator, assertValidDuration } from "./validators"
 
 const STALE_PENDING_MS = 24 * 60 * 60 * 1000
 // Bound for admin/owner list reads (those screens are not paginated) so query
@@ -35,8 +36,7 @@ async function assertSlotQuery(
 	durationMinutes: number,
 ) {
 	if (!DATE_RE.test(date)) throw new ConvexError("Invalid date format")
-	if (durationMinutes < 1 || durationMinutes > MAX_DURATION_MINUTES)
-		throw new ConvexError("Invalid duration")
+	assertValidDuration(durationMinutes)
 	const shop = await ctx.db.get(barbershopId)
 	if (shop?.isActive !== true) throw new ConvexError("Shop is not available")
 	return shop
@@ -48,7 +48,12 @@ async function byId<T extends TableNames>(
 	ids: readonly Id<T>[],
 ): Promise<Map<Id<T>, Doc<T>>> {
 	const docs = await Promise.all(ids.map((id) => ctx.db.get(id)))
-	return new Map(docs.flatMap((doc, i) => (doc ? [[ids[i] as Id<T>, doc] as const] : [])))
+	const entries: [Id<T>, Doc<T>][] = []
+	for (const [index, doc] of docs.entries()) {
+		const id = ids[index]
+		if (doc && id) entries.push([id, doc])
+	}
+	return new Map(entries)
 }
 
 async function getByPolarCheckoutId(ctx: MutationCtx, polarCheckoutId: string) {
@@ -61,9 +66,9 @@ async function getByPolarCheckoutId(ctx: MutationCtx, polarCheckoutId: string) {
 type BookingEmailArgs = {
 	kind: "confirmation" | "newRequest"
 	to: string
-	customerName?: string
-	shopName?: string
-	barberName?: string
+	customerName?: string | undefined
+	shopName?: string | undefined
+	barberName?: string | undefined
 	date: string
 	startTime: string
 	endTime: string
@@ -72,7 +77,7 @@ type BookingEmailArgs = {
 
 /** Scheduled so the mutation stays atomic and a retry cannot duplicate the email. */
 async function scheduleBookingEmail(ctx: MutationCtx, args: BookingEmailArgs) {
-	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, args)
+	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, definedPatch(args))
 }
 
 export const getAvailableSlots = query({
@@ -182,7 +187,7 @@ export const create = mutation({
 			startTime: args.startTime,
 			endTime: args.endTime,
 			totalPrice,
-			notes: args.notes,
+			...(args.notes !== undefined ? { notes: args.notes } : {}),
 			status: "pending",
 			createdAt: Date.now(),
 		})
@@ -542,17 +547,14 @@ export const listAllWithDetails = query({
 			byId(ctx, [...new Set(appts.map((a) => a.barberId))]),
 			byId(ctx, [...new Set(appts.map((a) => a.customerId))]),
 		])
-		const shopNames = new Map([...shops].map(([id, s]) => [id, s.name]))
-		const barberNames = new Map([...barbers].map(([id, b]) => [id, b.name]))
-		const customerNames = new Map([...customers].map(([id, c]) => [id, c.name]))
 
 		return {
 			...page,
 			page: appts.map((a) => ({
 				...a,
-				shopName: shopNames.get(a.barbershopId) ?? "—",
-				barberName: barberNames.get(a.barberId) ?? "—",
-				customerName: customerNames.get(a.customerId) ?? "—",
+				shopName: shops.get(a.barbershopId)?.name ?? "—",
+				barberName: barbers.get(a.barberId)?.name ?? "—",
+				customerName: customers.get(a.customerId)?.name ?? "—",
 			})),
 		}
 	},

@@ -10,6 +10,7 @@ import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { ShopCardSkeletons, Skeleton } from "#/components/ui/Skeleton"
 import { PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
+import { definedPatch } from "../../../convex/lib/definedPatch"
 
 const SEARCH_DEBOUNCE_MS = 300
 
@@ -53,14 +54,18 @@ function BarbershopsPage() {
 
 	const { results, isLoading, status, loadMore } = usePaginatedQuery(
 		api.barbershops.list,
-		{
+		definedPatch({
 			city: city || undefined,
 			search: debouncedSearch || undefined,
 			minRating: minRating > 0 ? minRating : undefined,
-		},
+		}),
 		{ initialNumItems: PAGE_SIZE },
 	)
-	const syncUrl = (next: { q?: string; city?: string; minRating?: number }) =>
+	const syncUrl = (next: {
+		q?: string | undefined
+		city?: string | undefined
+		minRating?: number | undefined
+	}) =>
 		void navigate({
 			to: "/barbershops/listing",
 			search: (prev: z.infer<typeof searchSchema>) => ({ ...prev, ...next }),

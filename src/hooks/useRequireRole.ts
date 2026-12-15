@@ -8,7 +8,7 @@ import { useAuth, type Viewer } from "./useAuth"
 export function useRequireRole(
 	roles: readonly UserRole[],
 	allowShopOwnership = false,
-): { user: Viewer | null; loading: boolean } {
+): { user: Viewer | null } {
 	const { user, loading: authLoading } = useAuth()
 	const navigate = useNavigate()
 	const shops = useQuery(api.barbershops.listByOwner, allowShopOwnership && user ? {} : "skip")
@@ -27,5 +27,5 @@ export function useRequireRole(
 		}
 	}, [user, loading, roles, shops, allowShopOwnership, navigate])
 
-	return { user, loading }
+	return { user }
 }

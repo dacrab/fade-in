@@ -15,14 +15,16 @@ const searchSchema = z.object({
 	role: z.enum(["customer", "owner"]).optional(),
 })
 
-const STRENGTH_STYLE: Record<string, { bar: string; text: string }> = {
+type StrengthKey = "weak" | "fair" | "good" | "strong"
+
+const STRENGTH_STYLE: Record<StrengthKey, { bar: string; text: string }> = {
 	weak: { bar: "bg-(--strength-weak)", text: "text-(--strength-weak)" },
 	fair: { bar: "bg-(--strength-fair)", text: "text-(--strength-fair)" },
 	good: { bar: "bg-(--strength-good)", text: "text-(--strength-good)" },
 	strong: { bar: "bg-(--strength-strong)", text: "text-(--strength-strong)" },
 }
 
-const getStrength = (pw: string) => {
+const getStrength = (pw: string): { score: number; key: StrengthKey } => {
 	if (!pw) return { score: 0, key: "weak" }
 	let s = 0
 	if (pw.length >= 8) s++

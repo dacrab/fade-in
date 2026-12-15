@@ -9,6 +9,7 @@ import { useCrudForm } from "#/hooks/useCrudForm"
 import { useFormatters } from "#/hooks/useFormatters"
 import { api } from "../../../convex/_generated/api"
 import type { Id } from "../../../convex/_generated/dataModel"
+import { definedPatch } from "../../../convex/lib/definedPatch"
 
 export const Route = createFileRoute("/business/services")({ component: BusinessServices })
 
@@ -45,10 +46,10 @@ function BusinessServices() {
 			if (!shop) return null
 			const payload = {
 				name: form.name,
-				description: form.description || undefined,
 				price: Math.round(Number.parseFloat(form.price) * 100),
 				durationMinutes: Number.parseInt(form.durationMinutes, 10),
 				category: form.category,
+				...definedPatch({ description: form.description || undefined }),
 			}
 			return editId
 				? updateService({ id: editId, ...payload })

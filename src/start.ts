@@ -1,6 +1,7 @@
 import { clerkFrontendApiProxy, matchProxyPath } from "@clerk/backend/proxy"
 import { clerkMiddleware } from "@clerk/tanstack-react-start/server"
 import { createCsrfMiddleware, createMiddleware, createStart } from "@tanstack/react-start"
+import { clerkProxyEnv } from "#/lib/env"
 
 /**
  * Serves Clerk's Frontend API under `/__clerk`. Clerk is configured with a
@@ -12,10 +13,11 @@ const PROXY_PATH = "/__clerk"
 const clerkProxy = createMiddleware().server(({ request, next }) => {
 	if (!matchProxyPath(request, { proxyPath: PROXY_PATH })) return next()
 
+	const { VITE_CLERK_PUBLISHABLE_KEY, CLERK_SECRET_KEY } = clerkProxyEnv()
 	return clerkFrontendApiProxy(request, {
 		proxyPath: PROXY_PATH,
-		publishableKey: process.env.VITE_CLERK_PUBLISHABLE_KEY,
-		secretKey: process.env.CLERK_SECRET_KEY,
+		publishableKey: VITE_CLERK_PUBLISHABLE_KEY,
+		secretKey: CLERK_SECRET_KEY,
 	})
 })
 

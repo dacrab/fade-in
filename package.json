@@ -18,7 +18,7 @@
     "typecheck": "tsc --noEmit",
     "route-gen": "tsr generate",
     "knip": "knip",
-    "lint": "biome check .",
+    "lint": "biome check --error-on-warnings .",
     "lint:fix": "biome check . --write",
     "validate": "bun run lint && bun run typecheck && bun run knip && bun run test && bun run build"
   },

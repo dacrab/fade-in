@@ -3,6 +3,7 @@ import { z } from "zod"
 import { api, internal } from "./_generated/api"
 import type { Id } from "./_generated/dataModel"
 import { action } from "./_generated/server"
+import { publicSiteUrlSchema } from "./lib/env"
 
 /**
  * Public app URL used for payment redirects. This is the Vercel deployment, not
@@ -11,12 +12,18 @@ import { action } from "./_generated/server"
  * away from the app after checkout.
  */
 function publicSiteUrl(): string {
-	const url = process.env.PUBLIC_SITE_URL
-	if (!url) throw new ConvexError("PUBLIC_SITE_URL not set")
-	return url
+	const parsed = publicSiteUrlSchema.safeParse(process.env["PUBLIC_SITE_URL"])
+	if (!parsed.success) {
+		throw new ConvexError(parsed.error.issues[0]?.message ?? "PUBLIC_SITE_URL not set")
+	}
+	return parsed.data
 }
 
 const polarCheckoutSchema = z.object({ id: z.string().min(1), url: z.string().url() })
+const polarErrorSchema = z.object({
+	detail: z.array(z.object({ msg: z.string() })).optional(),
+	error: z.string().optional(),
+})
 
 export const createCheckoutSession = action({
 	args: {
@@ -38,12 +45,12 @@ export const createCheckoutSession = action({
 			date: args.date,
 			startTime: args.startTime,
 			endTime: args.endTime,
-			notes: args.notes,
+			...(args.notes !== undefined ? { notes: args.notes } : {}),
 		})
 
 		let checkout: z.infer<typeof polarCheckoutSchema>
 		try {
-			const token = process.env.POLAR_ACCESS_TOKEN
+			const token = process.env["POLAR_ACCESS_TOKEN"]
 			if (!token) throw new ConvexError("POLAR_ACCESS_TOKEN not set")
 			const siteUrl = publicSiteUrl()
 			const res = await fetch("https://api.polar.sh/v1/checkouts/", {
@@ -63,8 +70,10 @@ export const createCheckoutSession = action({
 			})
 			const data: unknown = await res.json()
 			if (!res.ok) {
-				const error = data as { detail?: { msg?: string }[]; error?: string }
-				throw new ConvexError(error.detail?.[0]?.msg || error.error || "Polar API error")
+				const error = polarErrorSchema.safeParse(data)
+				const message =
+					(error.success && (error.data.detail?.[0]?.msg || error.data.error)) || "Polar API error"
+				throw new ConvexError(message)
 			}
 			// Polar's API is an external contract: parse instead of casting so a
 			// payload change fails loudly here instead of mistyping downstream.

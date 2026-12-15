@@ -245,7 +245,7 @@ function dateToMs(date: string): number {
 
 /** Refuse to run against a deployment whose public site is not local. */
 function assertDevDeployment() {
-	const siteUrl = process.env.PUBLIC_SITE_URL ?? ""
+	const siteUrl = process.env["PUBLIC_SITE_URL"] ?? ""
 	// Fail closed: an unset PUBLIC_SITE_URL proves nothing about the deployment,
 	// and re-seeding a production deployment would wipe real shops.
 	if (!/^https?:\/\/(localhost|127\.0\.0\.1)([:/]|$)/.test(siteUrl)) {
@@ -421,10 +421,9 @@ export const seedDemo = internalMutation({
 					endTime: addMinutes(plan.time, service.durationMinutes),
 					totalPrice: service.price,
 					status: plan.status,
-					notes:
-						index === 0
-							? "First visit — please leave a little extra time for a consultation."
-							: undefined,
+					...(index === 0
+						? { notes: "First visit — please leave a little extra time for a consultation." }
+						: {}),
 					paymentStatus: plan.status === "pending" || plan.status === "cancelled" ? "unpaid" : "paid",
 					createdAt: Math.min(Date.now(), dateToMs(date)) - 3 * DAY_MS,
 				})
@@ -439,7 +438,7 @@ export const seedDemo = internalMutation({
 						appointmentId: apptId,
 						rating: reviewSeed.rating,
 						comment: reviewSeed.comment,
-						ownerReply: reviewSeed.ownerReply,
+						...(reviewSeed.ownerReply !== undefined ? { ownerReply: reviewSeed.ownerReply } : {}),
 						createdAt: dateToMs(date) + DAY_MS,
 					})
 					reviewCount += 1

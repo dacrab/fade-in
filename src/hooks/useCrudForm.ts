@@ -8,7 +8,7 @@ interface CrudMessages {
 	failed: string
 }
 
-interface CrudFormOptions<TForm, TId> {
+interface CrudFormOptions<TForm extends Record<keyof TForm, string>, TId> {
 	empty: TForm
 	/** Persist the draft (creating when `editId` is null); return null when not ready to save. */
 	save: (form: TForm, editId: TId | null) => Promise<unknown> | null
@@ -20,7 +20,7 @@ interface CrudFormOptions<TForm, TId> {
  * Draft-form state behind the business CRUD pages: tracks the form and its edit
  * target, and routes saves and deletes through toast feedback.
  */
-export function useCrudForm<TForm, TId>({
+export function useCrudForm<TForm extends Record<keyof TForm, string>, TId>({
 	empty,
 	save,
 	remove,
@@ -47,7 +47,7 @@ export function useCrudForm<TForm, TId>({
 	const setField =
 		<K extends keyof TForm>(field: K) =>
 		(e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
-			setForm((prev) => ({ ...prev, [field]: e.target.value as TForm[K] }))
+			setForm((prev) => ({ ...prev, [field]: e.target.value }))
 
 	const edit = (id: TId, draft: TForm) => {
 		setForm(draft)

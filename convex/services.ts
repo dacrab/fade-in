@@ -1,7 +1,8 @@
 import { ConvexError, v } from "convex/values"
 import { mutation, query } from "./_generated/server"
 import { requireOwner } from "./lib/auth"
-import { assertValidDuration, definedPatch } from "./validators"
+import { definedPatch } from "./lib/definedPatch"
+import { assertValidDuration } from "./validators"
 
 function assertValidPrice(price: number) {
 	if (!(price > 0)) throw new ConvexError("Price must be greater than zero")

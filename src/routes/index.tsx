@@ -7,7 +7,6 @@ import { useTranslation } from "react-i18next"
 import ShopCard from "#/components/ShopCard"
 import { ShopCardSkeletons } from "#/components/ui/Skeleton"
 import { api } from "../../convex/_generated/api"
-import type { Doc } from "../../convex/_generated/dataModel"
 
 export const Route = createFileRoute("/")({ component: HomePage })
 
@@ -194,7 +193,7 @@ function HomePage() {
 						</div>
 					) : (
 						<div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-							{featured.map((shop: Doc<"barbershops">) => (
+							{featured.map((shop) => (
 								<ShopCard key={shop._id} shop={shop} />
 							))}
 						</div>

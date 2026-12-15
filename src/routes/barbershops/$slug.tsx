@@ -22,6 +22,7 @@ import { Skeleton } from "#/components/ui/Skeleton"
 import { StarRating } from "#/components/ui/StarRating"
 import { withToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
+import { clientEnv } from "#/lib/env"
 import { todayIso } from "#/lib/format"
 import { type Barbershop, PAGE_SIZE } from "#/types"
 import { api } from "../../../convex/_generated/api"
@@ -29,7 +30,7 @@ import { WEEK_DAYS, weekdayOf } from "../../../convex/lib/slots"
 
 export const Route = createFileRoute("/barbershops/$slug")({
 	loader: async ({ params }) => {
-		const url = import.meta.env.VITE_CONVEX_URL
+		const url = clientEnv().VITE_CONVEX_URL
 		const shop = await preloadQuery(api.barbershops.getBySlug, { slug: params.slug }, { url })
 		const shopValue = preloadedQueryResult(shop)
 		// Throwing lets the router render `notFoundComponent` and, on the

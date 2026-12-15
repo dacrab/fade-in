@@ -7,7 +7,7 @@ import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
 import type { Barbershop } from "#/types"
 import { api } from "../../convex/_generated/api"
-import type { Doc, Id } from "../../convex/_generated/dataModel"
+import type { Id } from "../../convex/_generated/dataModel"
 import { addMinutes } from "../../convex/lib/slots"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/Dialog"
 import { showToast } from "./ui/Toast"
@@ -48,14 +48,9 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 	const services = useQuery(api.services.listByShop, { barbershopId: shop._id })
 	const barbers = useQuery(api.barbers.listByShop, { barbershopId: shop._id })
 
-	const selectedServiceDocs =
-		services?.filter((s: Doc<"services">) => selectedServices.includes(s._id)) ?? []
-	const totalDuration =
-		selectedServiceDocs.reduce((acc: number, s: Doc<"services">) => acc + s.durationMinutes, 0) || 30
-	const totalPrice = selectedServiceDocs.reduce(
-		(acc: number, s: Doc<"services">) => acc + s.price,
-		0,
-	)
+	const selectedServiceDocs = services?.filter((s) => selectedServices.includes(s._id)) ?? []
+	const totalDuration = selectedServiceDocs.reduce((acc, s) => acc + s.durationMinutes, 0) || 30
+	const totalPrice = selectedServiceDocs.reduce((acc, s) => acc + s.price, 0)
 
 	const slots = useQuery(
 		api.appointments.getAvailableSlots,
@@ -125,7 +120,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 				date: selectedDate,
 				startTime: selectedSlot,
 				endTime: addMinutes(selectedSlot, totalDuration),
-				notes: notes || undefined,
+				...(notes ? { notes } : {}),
 			})
 			if (paymentMethod === "onsite") {
 				showToast(t("booking.booked"), "success")
@@ -149,19 +144,15 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 			(anyBarber ? resolvedBarberId !== null : selectedBarber !== null)) ||
 		step === 4
 
-	const selectedBarberDoc = barbers?.find((b: Doc<"barbers">) => b._id === selectedBarber)
+	const selectedBarberDoc = barbers?.find((b) => b._id === selectedBarber)
 
 	const summaryRows: [string, string][] = [
 		[t("booking.summaryFields.shop"), shop.name],
-		[
-			t("booking.summaryFields.services"),
-			selectedServiceDocs.map((s: Doc<"services">) => s.name).join(", "),
-		],
+		[t("booking.summaryFields.services"), selectedServiceDocs.map((s) => s.name).join(", ")],
 		[
 			t("booking.summaryFields.barber"),
 			anyBarber
-				? (barbers?.find((b: Doc<"barbers">) => b._id === resolvedBarberId)?.name ??
-					t("booking.anyBarber"))
+				? (barbers?.find((b) => b._id === resolvedBarberId)?.name ?? t("booking.anyBarber"))
 				: (selectedBarberDoc?.name ?? "—"),
 		],
 		[t("booking.summaryFields.date"), f.formatDate(selectedDate)],

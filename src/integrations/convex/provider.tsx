@@ -2,9 +2,11 @@ import { ClerkProvider, useAuth as useClerkAuth, useUser } from "@clerk/tanstack
 import { ConvexReactClient, useMutation } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { type ReactNode, useEffect } from "react"
+import { clientEnv } from "#/lib/env"
 import { api } from "../../../convex/_generated/api"
 
-const convexClient = new ConvexReactClient(import.meta.env.VITE_CONVEX_URL)
+const { VITE_CONVEX_URL, VITE_CLERK_PUBLISHABLE_KEY } = clientEnv()
+const convexClient = new ConvexReactClient(VITE_CONVEX_URL)
 
 function SessionSync() {
 	const { isLoaded, user } = useUser()
@@ -20,7 +22,7 @@ function SessionSync() {
 
 export default function AppConvexProvider({ children }: { children: ReactNode }) {
 	return (
-		<ClerkProvider publishableKey={import.meta.env.VITE_CLERK_PUBLISHABLE_KEY}>
+		<ClerkProvider publishableKey={VITE_CLERK_PUBLISHABLE_KEY}>
 			<ConvexProviderWithClerk client={convexClient} useAuth={useClerkAuth}>
 				<SessionSync />
 				{children}
