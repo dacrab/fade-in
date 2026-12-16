@@ -2,7 +2,7 @@
 
 Find a barbershop, pick a time, and get on with your day.
 
-Try it at https://fade-in-dacrabs-projects.vercel.app.
+**Live demo:** https://fade-in-dacrabs-projects.vercel.app
 
 FadeIn is a booking site for barbershops. Customers can search by name or city, browse shops on a map, and book a service in a few steps. Shop owners get their own dashboard for the day-to-day admin.
 
