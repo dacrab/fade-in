@@ -6,8 +6,8 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { withToast } from "#/components/ui/Toast"
 import { parseUserRole } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import { definedPatch } from "../../../convex/lib/definedPatch"
+import { api } from "#convex/_generated/api"
+import { definedPatch } from "#convex/lib/definedPatch"
 
 export const Route = createFileRoute("/dashboard/profile")({ component: ProfilePage })
 
@@ -40,7 +40,7 @@ function ProfilePage() {
 	return (
 		<main className="page-main">
 			<div className="page-wrap max-w-lg py-8">
-				<Link to="/dashboard/overview" className="back-link mb-4">
+				<Link to="/dashboard" className="back-link mb-4">
 					<ArrowLeft size={14} /> {t("nav.dashboard")}
 				</Link>
 				<h1 className="page-title mb-6">{t("dashboard.profileTitle")}</h1>

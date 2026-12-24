@@ -15,6 +15,33 @@ import {
 
 export const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
+export interface TimeOffSummary {
+	shopClosed: boolean
+	blockedBarberIds: ReadonlySet<Id<"barbers">>
+}
+
+export function summarizeTimeOff(rows: readonly { barberId?: Id<"barbers"> }[]): TimeOffSummary {
+	const blockedBarberIds = new Set<Id<"barbers">>()
+	let shopClosed = false
+	for (const row of rows) {
+		if (row.barberId === undefined) shopClosed = true
+		else blockedBarberIds.add(row.barberId)
+	}
+	return { shopClosed, blockedBarberIds }
+}
+
+export async function timeOffForDate(
+	ctx: QueryCtx | MutationCtx,
+	barbershopId: Id<"barbershops">,
+	date: string,
+): Promise<TimeOffSummary> {
+	const rows = await ctx.db
+		.query("timeOff")
+		.withIndex("by_shop_date", (q) => q.eq("barbershopId", barbershopId).eq("date", date))
+		.collect()
+	return summarizeTimeOff(rows)
+}
+
 export async function activeAppointmentsForBarber(
 	ctx: QueryCtx | MutationCtx,
 	barberId: Id<"barbers">,
@@ -77,6 +104,11 @@ export async function assertBookableSlot(
 
 	const { closed, window } = dayWindow(shop.workingHours, weekdayOf(date))
 	if (closed) throw new ConvexError("Barber is not available on this date")
+
+	const timeOff = await timeOffForDate(ctx, barbershopId, date)
+	if (timeOff.shopClosed) throw new ConvexError("Shop is closed on this date")
+	if (timeOff.blockedBarberIds.has(barberId))
+		throw new ConvexError("Barber is not available on this date")
 
 	const openMinute = window?.startMinute ?? DEFAULT_WINDOW.startMinute
 	const closeMinute = window?.endMinute ?? DEFAULT_WINDOW.endMinute

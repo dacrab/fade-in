@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import type { AppointmentStatus } from "#/types"
-import type { Doc } from "../../../convex/_generated/dataModel"
+import type { Doc } from "#convex/_generated/dataModel"
 
 type PaymentStatus = NonNullable<Doc<"appointments">["paymentStatus"]>
 

@@ -3,7 +3,7 @@ import { ConvexReactClient, useMutation } from "convex/react"
 import { ConvexProviderWithClerk } from "convex/react-clerk"
 import { type ReactNode, useEffect } from "react"
 import { clientEnv } from "#/lib/env"
-import { api } from "../../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
 
 const { VITE_CONVEX_URL, VITE_CLERK_PUBLISHABLE_KEY } = clientEnv()
 const convexClient = new ConvexReactClient(VITE_CONVEX_URL)

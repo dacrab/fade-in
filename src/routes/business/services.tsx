@@ -7,10 +7,10 @@ import { RowActions } from "#/components/ui/RowActions"
 import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useCrudForm } from "#/hooks/useCrudForm"
 import { useFormatters } from "#/hooks/useFormatters"
-import { api } from "../../../convex/_generated/api"
-import type { Id } from "../../../convex/_generated/dataModel"
-import { definedPatch } from "../../../convex/lib/definedPatch"
-import { SERVICE_CATEGORIES, type ServiceCategory } from "../../../convex/validators"
+import { api } from "#convex/_generated/api"
+import type { Id } from "#convex/_generated/dataModel"
+import { definedPatch } from "#convex/lib/definedPatch"
+import { SERVICE_CATEGORIES, type ServiceCategory } from "#convex/validators"
 
 export const Route = createFileRoute("/business/services")({ component: BusinessServices })
 

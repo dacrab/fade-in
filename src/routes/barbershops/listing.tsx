@@ -9,8 +9,8 @@ import ShopCard from "#/components/ShopCard"
 import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { ShopCardSkeletons, Skeleton } from "#/components/ui/Skeleton"
 import { PAGE_SIZE } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import { definedPatch } from "../../../convex/lib/definedPatch"
+import { api } from "#convex/_generated/api"
+import { definedPatch } from "#convex/lib/definedPatch"
 
 const SEARCH_DEBOUNCE_MS = 300
 

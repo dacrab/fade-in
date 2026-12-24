@@ -1,8 +1,8 @@
 import { useQuery } from "convex/react"
 import { useMemo } from "react"
 import { parseUserRole, type UserRole } from "#/types"
-import { api } from "../../convex/_generated/api"
-import type { Doc } from "../../convex/_generated/dataModel"
+import { api } from "#convex/_generated/api"
+import type { Doc } from "#convex/_generated/dataModel"
 
 export interface Viewer {
 	id: Doc<"users">["_id"]

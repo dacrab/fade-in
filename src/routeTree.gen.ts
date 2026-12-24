@@ -15,23 +15,20 @@ import { Route as BusinessRouteImport } from './routes/business'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAppointmentsRouteImport } from './routes/admin/appointments'
-import { Route as AdminOverviewRouteImport } from './routes/admin/overview'
 import { Route as AdminShopsRouteImport } from './routes/admin/shops'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
-import { Route as BarberOverviewRouteImport } from './routes/barber/overview'
+import { Route as BarberIndexRouteImport } from './routes/barber/index'
 import { Route as BarbershopsSlugRouteImport } from './routes/barbershops/$slug'
 import { Route as BarbershopsListingRouteImport } from './routes/barbershops/listing'
 import { Route as BookingIdRouteImport } from './routes/booking/$id'
 import { Route as BusinessIndexRouteImport } from './routes/business/index'
 import { Route as BusinessAppointmentsRouteImport } from './routes/business/appointments'
 import { Route as BusinessBarbersRouteImport } from './routes/business/barbers'
-import { Route as BusinessOverviewRouteImport } from './routes/business/overview'
 import { Route as BusinessProfileRouteImport } from './routes/business/profile'
 import { Route as BusinessReviewsRouteImport } from './routes/business/reviews'
 import { Route as BusinessServicesRouteImport } from './routes/business/services'
 import { Route as DashboardIndexRouteImport } from './routes/dashboard/index'
 import { Route as DashboardFavoritesRouteImport } from './routes/dashboard/favorites'
-import { Route as DashboardOverviewRouteImport } from './routes/dashboard/overview'
 import { Route as DashboardProfileRouteImport } from './routes/dashboard/profile'
 import { Route as ForBusinessIndexRouteImport } from './routes/for-business/index'
 import { Route as LoginIndexRouteImport } from './routes/login/index'
@@ -70,11 +67,6 @@ const AdminAppointmentsRoute = AdminAppointmentsRouteImport.update({
   path: '/appointments',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminOverviewRoute = AdminOverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
-  getParentRoute: () => AdminRoute,
-} as any)
 const AdminShopsRoute = AdminShopsRouteImport.update({
   id: '/shops',
   path: '/shops',
@@ -85,9 +77,9 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
-const BarberOverviewRoute = BarberOverviewRouteImport.update({
-  id: '/barber/overview',
-  path: '/barber/overview',
+const BarberIndexRoute = BarberIndexRouteImport.update({
+  id: '/barber/',
+  path: '/barber/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BarbershopsSlugRoute = BarbershopsSlugRouteImport.update({
@@ -120,11 +112,6 @@ const BusinessBarbersRoute = BusinessBarbersRouteImport.update({
   path: '/barbers',
   getParentRoute: () => BusinessRoute,
 } as any)
-const BusinessOverviewRoute = BusinessOverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
-  getParentRoute: () => BusinessRoute,
-} as any)
 const BusinessProfileRoute = BusinessProfileRouteImport.update({
   id: '/profile',
   path: '/profile',
@@ -148,11 +135,6 @@ const DashboardIndexRoute = DashboardIndexRouteImport.update({
 const DashboardFavoritesRoute = DashboardFavoritesRouteImport.update({
   id: '/favorites',
   path: '/favorites',
-  getParentRoute: () => DashboardRoute,
-} as any)
-const DashboardOverviewRoute = DashboardOverviewRouteImport.update({
-  id: '/overview',
-  path: '/overview',
   getParentRoute: () => DashboardRoute,
 } as any)
 const DashboardProfileRoute = DashboardProfileRouteImport.update({
@@ -197,23 +179,20 @@ export interface FileRoutesByFullPath {
   '/business': typeof BusinessRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/admin/appointments': typeof AdminAppointmentsRoute
-  '/admin/overview': typeof AdminOverviewRoute
   '/admin/shops': typeof AdminShopsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/barber/overview': typeof BarberOverviewRoute
   '/barbershops/$slug': typeof BarbershopsSlugRoute
   '/barbershops/listing': typeof BarbershopsListingRoute
   '/booking/$id': typeof BookingIdRoute
   '/business/appointments': typeof BusinessAppointmentsRoute
   '/business/barbers': typeof BusinessBarbersRoute
-  '/business/overview': typeof BusinessOverviewRoute
   '/business/profile': typeof BusinessProfileRoute
   '/business/reviews': typeof BusinessReviewsRoute
   '/business/services': typeof BusinessServicesRoute
   '/dashboard/favorites': typeof DashboardFavoritesRoute
-  '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/admin/': typeof AdminIndexRoute
+  '/barber/': typeof BarberIndexRoute
   '/business/': typeof BusinessIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/for-business/': typeof ForBusinessIndexRoute
@@ -226,23 +205,20 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin/appointments': typeof AdminAppointmentsRoute
-  '/admin/overview': typeof AdminOverviewRoute
   '/admin/shops': typeof AdminShopsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/barber/overview': typeof BarberOverviewRoute
   '/barbershops/$slug': typeof BarbershopsSlugRoute
   '/barbershops/listing': typeof BarbershopsListingRoute
   '/booking/$id': typeof BookingIdRoute
   '/business/appointments': typeof BusinessAppointmentsRoute
   '/business/barbers': typeof BusinessBarbersRoute
-  '/business/overview': typeof BusinessOverviewRoute
   '/business/profile': typeof BusinessProfileRoute
   '/business/reviews': typeof BusinessReviewsRoute
   '/business/services': typeof BusinessServicesRoute
   '/dashboard/favorites': typeof DashboardFavoritesRoute
-  '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/admin': typeof AdminIndexRoute
+  '/barber': typeof BarberIndexRoute
   '/business': typeof BusinessIndexRoute
   '/dashboard': typeof DashboardIndexRoute
   '/for-business': typeof ForBusinessIndexRoute
@@ -259,23 +235,20 @@ export interface FileRoutesById {
   '/business': typeof BusinessRouteWithChildren
   '/dashboard': typeof DashboardRouteWithChildren
   '/admin/appointments': typeof AdminAppointmentsRoute
-  '/admin/overview': typeof AdminOverviewRoute
   '/admin/shops': typeof AdminShopsRoute
   '/admin/users': typeof AdminUsersRoute
-  '/barber/overview': typeof BarberOverviewRoute
   '/barbershops/$slug': typeof BarbershopsSlugRoute
   '/barbershops/listing': typeof BarbershopsListingRoute
   '/booking/$id': typeof BookingIdRoute
   '/business/appointments': typeof BusinessAppointmentsRoute
   '/business/barbers': typeof BusinessBarbersRoute
-  '/business/overview': typeof BusinessOverviewRoute
   '/business/profile': typeof BusinessProfileRoute
   '/business/reviews': typeof BusinessReviewsRoute
   '/business/services': typeof BusinessServicesRoute
   '/dashboard/favorites': typeof DashboardFavoritesRoute
-  '/dashboard/overview': typeof DashboardOverviewRoute
   '/dashboard/profile': typeof DashboardProfileRoute
   '/admin/': typeof AdminIndexRoute
+  '/barber/': typeof BarberIndexRoute
   '/business/': typeof BusinessIndexRoute
   '/dashboard/': typeof DashboardIndexRoute
   '/for-business/': typeof ForBusinessIndexRoute
@@ -293,23 +266,20 @@ export interface FileRouteTypes {
     | '/business'
     | '/dashboard'
     | '/admin/appointments'
-    | '/admin/overview'
     | '/admin/shops'
     | '/admin/users'
-    | '/barber/overview'
     | '/barbershops/$slug'
     | '/barbershops/listing'
     | '/booking/$id'
     | '/business/appointments'
     | '/business/barbers'
-    | '/business/overview'
     | '/business/profile'
     | '/business/reviews'
     | '/business/services'
     | '/dashboard/favorites'
-    | '/dashboard/overview'
     | '/dashboard/profile'
     | '/admin/'
+    | '/barber/'
     | '/business/'
     | '/dashboard/'
     | '/for-business/'
@@ -322,23 +292,20 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin/appointments'
-    | '/admin/overview'
     | '/admin/shops'
     | '/admin/users'
-    | '/barber/overview'
     | '/barbershops/$slug'
     | '/barbershops/listing'
     | '/booking/$id'
     | '/business/appointments'
     | '/business/barbers'
-    | '/business/overview'
     | '/business/profile'
     | '/business/reviews'
     | '/business/services'
     | '/dashboard/favorites'
-    | '/dashboard/overview'
     | '/dashboard/profile'
     | '/admin'
+    | '/barber'
     | '/business'
     | '/dashboard'
     | '/for-business'
@@ -354,23 +321,20 @@ export interface FileRouteTypes {
     | '/business'
     | '/dashboard'
     | '/admin/appointments'
-    | '/admin/overview'
     | '/admin/shops'
     | '/admin/users'
-    | '/barber/overview'
     | '/barbershops/$slug'
     | '/barbershops/listing'
     | '/booking/$id'
     | '/business/appointments'
     | '/business/barbers'
-    | '/business/overview'
     | '/business/profile'
     | '/business/reviews'
     | '/business/services'
     | '/dashboard/favorites'
-    | '/dashboard/overview'
     | '/dashboard/profile'
     | '/admin/'
+    | '/barber/'
     | '/business/'
     | '/dashboard/'
     | '/for-business/'
@@ -386,10 +350,10 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   BusinessRoute: typeof BusinessRouteWithChildren
   DashboardRoute: typeof DashboardRouteWithChildren
-  BarberOverviewRoute: typeof BarberOverviewRoute
   BarbershopsSlugRoute: typeof BarbershopsSlugRoute
   BarbershopsListingRoute: typeof BarbershopsListingRoute
   BookingIdRoute: typeof BookingIdRoute
+  BarberIndexRoute: typeof BarberIndexRoute
   ForBusinessIndexRoute: typeof ForBusinessIndexRoute
   LoginIndexRoute: typeof LoginIndexRoute
   PrivacyIndexRoute: typeof PrivacyIndexRoute
@@ -442,13 +406,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminAppointmentsRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/overview': {
-      id: '/admin/overview'
-      path: '/overview'
-      fullPath: '/admin/overview'
-      preLoaderRoute: typeof AdminOverviewRouteImport
-      parentRoute: typeof AdminRoute
-    }
     '/admin/shops': {
       id: '/admin/shops'
       path: '/shops'
@@ -463,11 +420,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/barber/overview': {
-      id: '/barber/overview'
-      path: '/barber/overview'
-      fullPath: '/barber/overview'
-      preLoaderRoute: typeof BarberOverviewRouteImport
+    '/barber/': {
+      id: '/barber/'
+      path: '/barber'
+      fullPath: '/barber/'
+      preLoaderRoute: typeof BarberIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/barbershops/$slug': {
@@ -512,13 +469,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BusinessBarbersRouteImport
       parentRoute: typeof BusinessRoute
     }
-    '/business/overview': {
-      id: '/business/overview'
-      path: '/overview'
-      fullPath: '/business/overview'
-      preLoaderRoute: typeof BusinessOverviewRouteImport
-      parentRoute: typeof BusinessRoute
-    }
     '/business/profile': {
       id: '/business/profile'
       path: '/profile'
@@ -552,13 +502,6 @@ declare module '@tanstack/react-router' {
       path: '/favorites'
       fullPath: '/dashboard/favorites'
       preLoaderRoute: typeof DashboardFavoritesRouteImport
-      parentRoute: typeof DashboardRoute
-    }
-    '/dashboard/overview': {
-      id: '/dashboard/overview'
-      path: '/overview'
-      fullPath: '/dashboard/overview'
-      preLoaderRoute: typeof DashboardOverviewRouteImport
       parentRoute: typeof DashboardRoute
     }
     '/dashboard/profile': {
@@ -615,7 +558,6 @@ declare module '@tanstack/react-router' {
 
 interface AdminRouteChildren {
   AdminAppointmentsRoute: typeof AdminAppointmentsRoute
-  AdminOverviewRoute: typeof AdminOverviewRoute
   AdminShopsRoute: typeof AdminShopsRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -623,7 +565,6 @@ interface AdminRouteChildren {
 
 const AdminRouteChildren: AdminRouteChildren = {
   AdminAppointmentsRoute: AdminAppointmentsRoute,
-  AdminOverviewRoute: AdminOverviewRoute,
   AdminShopsRoute: AdminShopsRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
@@ -634,7 +575,6 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 interface BusinessRouteChildren {
   BusinessAppointmentsRoute: typeof BusinessAppointmentsRoute
   BusinessBarbersRoute: typeof BusinessBarbersRoute
-  BusinessOverviewRoute: typeof BusinessOverviewRoute
   BusinessProfileRoute: typeof BusinessProfileRoute
   BusinessReviewsRoute: typeof BusinessReviewsRoute
   BusinessServicesRoute: typeof BusinessServicesRoute
@@ -644,7 +584,6 @@ interface BusinessRouteChildren {
 const BusinessRouteChildren: BusinessRouteChildren = {
   BusinessAppointmentsRoute: BusinessAppointmentsRoute,
   BusinessBarbersRoute: BusinessBarbersRoute,
-  BusinessOverviewRoute: BusinessOverviewRoute,
   BusinessProfileRoute: BusinessProfileRoute,
   BusinessReviewsRoute: BusinessReviewsRoute,
   BusinessServicesRoute: BusinessServicesRoute,
@@ -657,14 +596,12 @@ const BusinessRouteWithChildren = BusinessRoute._addFileChildren(
 
 interface DashboardRouteChildren {
   DashboardFavoritesRoute: typeof DashboardFavoritesRoute
-  DashboardOverviewRoute: typeof DashboardOverviewRoute
   DashboardProfileRoute: typeof DashboardProfileRoute
   DashboardIndexRoute: typeof DashboardIndexRoute
 }
 
 const DashboardRouteChildren: DashboardRouteChildren = {
   DashboardFavoritesRoute: DashboardFavoritesRoute,
-  DashboardOverviewRoute: DashboardOverviewRoute,
   DashboardProfileRoute: DashboardProfileRoute,
   DashboardIndexRoute: DashboardIndexRoute,
 }
@@ -678,10 +615,10 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   BusinessRoute: BusinessRouteWithChildren,
   DashboardRoute: DashboardRouteWithChildren,
-  BarberOverviewRoute: BarberOverviewRoute,
   BarbershopsSlugRoute: BarbershopsSlugRoute,
   BarbershopsListingRoute: BarbershopsListingRoute,
   BookingIdRoute: BookingIdRoute,
+  BarberIndexRoute: BarberIndexRoute,
   ForBusinessIndexRoute: ForBusinessIndexRoute,
   LoginIndexRoute: LoginIndexRoute,
   PrivacyIndexRoute: PrivacyIndexRoute,

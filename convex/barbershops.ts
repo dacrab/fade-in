@@ -87,7 +87,6 @@ export const listByOwner = query({
 export const create = mutation({
 	args: {
 		name: v.string(),
-		slug: v.string(),
 		description: v.optional(v.string()),
 		phone: v.optional(v.string()),
 		address: v.string(),
@@ -103,8 +102,8 @@ export const create = mutation({
 		const userId = user._id
 		assertValidWorkingHours(args.workingHours)
 
-		const slug = slugify(args.slug)
-		if (!slug) throw new ConvexError("Invalid shop slug")
+		const slug = slugify(args.name)
+		if (!slug) throw new ConvexError("Invalid shop name")
 
 		const existing = await ctx.db
 			.query("barbershops")

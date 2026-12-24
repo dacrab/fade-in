@@ -1,24 +1,18 @@
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import BrandLockup from "./BrandLockup"
+import ResponsiveImage from "./ResponsiveImage"
 
 function DetailImage({ alt, sizes, className }: { alt: string; sizes: string; className: string }) {
 	return (
-		<picture className="contents">
-			<source
-				type="image/webp"
-				srcSet="/images/barber-detail-600.webp 600w, /images/barber-detail-1000.webp 1000w"
-				sizes={sizes}
-			/>
-			<img
-				src="/images/barber-detail.jpg"
-				alt={alt}
-				className={className}
-				width={1000}
-				height={1500}
-				decoding="async"
-			/>
-		</picture>
+		<ResponsiveImage
+			name="barber-detail"
+			alt={alt}
+			sizes={sizes}
+			className={className}
+			width={1000}
+			height={1500}
+		/>
 	)
 }
 

@@ -19,6 +19,7 @@ import {
 	dayWindow,
 	findConflicts,
 	slotOptionsByBarber,
+	timeOffForDate,
 } from "./lib/scheduling"
 import { generateSlots, weekdayOf } from "./lib/slots"
 import { appointmentStatusValidator, assertValidDuration } from "./validators"
@@ -61,7 +62,7 @@ async function getByPolarCheckoutId(ctx: MutationCtx, polarCheckoutId: string) {
 }
 
 type BookingEmailArgs = {
-	kind: "confirmation" | "newRequest"
+	kind: "confirmation" | "newRequest" | "cancelled" | "cancelledByCustomer"
 	to: string
 	customerName?: string | undefined
 	shopName?: string | undefined
@@ -77,39 +78,90 @@ async function scheduleBookingEmail(ctx: MutationCtx, args: BookingEmailArgs) {
 	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, definedPatch(args))
 }
 
+async function notifyStatusChange(
+	ctx: MutationCtx,
+	appt: Doc<"appointments">,
+	status: Doc<"appointments">["status"],
+	byCustomer: boolean,
+) {
+	const [customer, shop, barber] = await Promise.all([
+		ctx.db.get(appt.customerId),
+		ctx.db.get(appt.barbershopId),
+		ctx.db.get(appt.barberId),
+	])
+	const base = {
+		shopName: shop?.name,
+		barberName: barber?.name,
+		date: appt.date,
+		startTime: appt.startTime,
+		endTime: appt.endTime,
+		totalPrice: appt.totalPrice,
+	}
+	if (status === "confirmed" && customer?.email) {
+		await scheduleBookingEmail(ctx, {
+			...base,
+			kind: "confirmation",
+			to: customer.email,
+			customerName: customer.name,
+		})
+		return
+	}
+	if (status !== "cancelled") return
+	if (byCustomer) {
+		const owner = shop ? await ctx.db.get(shop.ownerId) : null
+		if (owner?.email) {
+			await scheduleBookingEmail(ctx, {
+				...base,
+				kind: "cancelledByCustomer",
+				to: owner.email,
+				customerName: customer?.name,
+			})
+		}
+		return
+	}
+	if (customer?.email) {
+		await scheduleBookingEmail(ctx, {
+			...base,
+			kind: "cancelled",
+			to: customer.email,
+			customerName: customer.name,
+		})
+	}
+}
+
 export const getAvailableSlots = query({
 	args: {
 		barbershopId: v.id("barbershops"),
-		barberId: v.id("barbers"),
+		barberId: v.optional(v.id("barbers")),
 		date: v.string(),
 		durationMinutes: v.number(),
+		excludeId: v.optional(v.id("appointments")),
 	},
 	handler: async (ctx, args) => {
 		const shop = await assertSlotQuery(ctx, args.barbershopId, args.date, args.durationMinutes)
-
-		const barber = await ctx.db.get(args.barberId)
-		if (barber?.isActive !== true || barber.barbershopId !== args.barbershopId) return []
-		const { closed, window } = dayWindow(shop.workingHours, weekdayOf(args.date))
+		const weekday = weekdayOf(args.date)
+		const { closed, window } = dayWindow(shop.workingHours, weekday)
 		if (closed) return []
 
-		const existing = await activeAppointmentsForBarber(ctx, args.barberId, args.date)
-		return generateSlots(args.durationMinutes, existing, window)
-	},
-})
+		const timeOff = await timeOffForDate(ctx, args.barbershopId, args.date)
+		if (timeOff.shopClosed) return []
 
-export const getAvailableSlotsForShop = query({
-	args: {
-		barbershopId: v.id("barbershops"),
-		date: v.string(),
-		durationMinutes: v.number(),
-	},
-	handler: async (ctx, args) => {
-		const shop = await assertSlotQuery(ctx, args.barbershopId, args.date, args.durationMinutes)
+		const excludeId = args.excludeId
+		const barberId = args.barberId
+		if (barberId !== undefined) {
+			const barber = await ctx.db.get(barberId)
+			if (barber?.isActive !== true || barber.barbershopId !== shop._id) return []
+			if (timeOff.blockedBarberIds.has(barberId)) return []
 
-		const weekday = weekdayOf(args.date)
-		if (shop.workingHours?.[weekday]?.closed) return []
+			const booked = await activeAppointmentsForBarber(ctx, barberId, args.date)
+			const existing = booked.filter((a) => a._id !== excludeId)
+			return generateSlots(args.durationMinutes, existing, window).map((startTime) => ({
+				startTime,
+				barberId,
+			}))
+		}
 
-		const [barbers, appointments] = await Promise.all([
+		const [barbers, booked] = await Promise.all([
 			ctx.db
 				.query("barbers")
 				.withIndex("by_shop_active", (q) =>
@@ -122,10 +174,12 @@ export const getAvailableSlotsForShop = query({
 				.filter((q) => q.neq(q.field("status"), "cancelled"))
 				.collect(),
 		])
+		const availableBarbers = barbers.filter((b) => !timeOff.blockedBarberIds.has(b._id))
+		const appointments = booked.filter((a) => a._id !== excludeId)
 
 		return slotOptionsByBarber(
 			appointments,
-			barbers,
+			availableBarbers,
 			shop.workingHours,
 			weekday,
 			args.durationMinutes,
@@ -255,12 +309,20 @@ export const updateStatus = mutation({
 		if (appt.customerId === userId) {
 			if (args.status !== "cancelled") throw new ConvexError("Customers can only cancel appointments")
 		} else {
-			const shop = await ctx.db.get(appt.barbershopId)
-			if (!shop || (shop.ownerId !== userId && user.role !== "admin"))
+			const [shop, barber] = await Promise.all([
+				ctx.db.get(appt.barbershopId),
+				ctx.db.get(appt.barberId),
+			])
+			const isOwner = shop?.ownerId === userId
+			const isAssignedBarber = barber?.userId === userId
+			if (!(isOwner || isAssignedBarber) && user.role !== "admin")
 				throw new ConvexError("Not authorized")
 		}
 
+		if (appt.status === args.status) return
+
 		await ctx.db.patch(args.id, { status: args.status })
+		await notifyStatusChange(ctx, appt, args.status, appt.customerId === userId)
 	},
 })
 
@@ -354,7 +416,9 @@ export const listByBarber = query({
 					.order("desc")
 					.take(MAX_LIST_ROWS)
 
-		const sorted = appointments.sort((a, b) => a.startTime.localeCompare(b.startTime))
+		const sorted = appointments.sort(
+			(a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime),
+		)
 		const shops = await byId(ctx, [...new Set(sorted.map((a) => a.barbershopId))])
 		const rows = sorted.map((appt) => ({
 			...appt,
@@ -466,7 +530,8 @@ export const reschedule = mutation({
 			throw new ConvexError("Only upcoming appointments can be rescheduled")
 
 		if (appt.customerId !== user._id && user.role !== "admin") {
-			await requireOwner(ctx, appt.barbershopId)
+			const barber = await ctx.db.get(appt.barberId)
+			if (barber?.userId !== user._id) await requireOwner(ctx, appt.barbershopId)
 		}
 
 		// Keep the duration consistent with booked services, as `create` enforces.

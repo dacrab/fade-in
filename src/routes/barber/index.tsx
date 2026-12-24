@@ -1,18 +1,21 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { useQuery } from "convex/react"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { useMutation, useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { Calendar, DollarSign, Scissors } from "lucide-react"
+import { Calendar, Check, DollarSign, RefreshCw, Scissors, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import { Skeleton, SkeletonRows } from "#/components/ui/Skeleton"
+import { TimeOffSection } from "#/components/TimeOffSection"
+import { AuthGuardSkeleton, SkeletonRows } from "#/components/ui/Skeleton"
 import { StatCard } from "#/components/ui/StatCard"
 import { StatusDot } from "#/components/ui/StatusBadge"
+import { withToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
 import { useRequireRole } from "#/hooks/useRequireRole"
 import { todayIso } from "#/lib/format"
-import { api } from "../../../convex/_generated/api"
+import type { AppointmentStatus } from "#/types"
+import { api } from "#convex/_generated/api"
 
-export const Route = createFileRoute("/barber/overview")({ component: BarberDashboard })
+export const Route = createFileRoute("/barber/")({ component: BarberDashboard })
 
 type BarberRow = FunctionReturnType<typeof api.appointments.listByBarber>["appointments"][number]
 
@@ -22,13 +25,14 @@ function BarberDashboard() {
 	const { user } = useRequireRole(["barber", "admin"])
 	const [selectedDate, setSelectedDate] = useState(todayIso())
 
-	const barber = useQuery(api.barbers.getByUserId, user ? { userId: user.id } : "skip")
+	const barber = useQuery(api.barbers.getMyBarber, user ? {} : "skip")
 	const schedule = useQuery(
 		api.appointments.listByBarber,
 		barber ? { barberId: barber._id, date: selectedDate } : "skip",
 	)
+	const timeOff = useQuery(api.timeOff.listMine, barber ? {} : "skip")
 
-	if (!user) return <Skeleton className="h-64 m-8 rounded-(--radius-lg)" />
+	if (!user) return <AuthGuardSkeleton />
 
 	const todayAppts = schedule?.appointments ?? []
 	const nextAppt = schedule?.next
@@ -98,6 +102,12 @@ function BarberDashboard() {
 						</div>
 					)}
 				</section>
+
+				{barber && (
+					<div className="mt-6">
+						<TimeOffSection barbershopId={barber.barbershopId} barberId={barber._id} rows={timeOff} />
+					</div>
+				)}
 			</div>
 		</main>
 	)
@@ -106,9 +116,18 @@ function BarberDashboard() {
 function AppointmentRow({ appt }: { appt: BarberRow }) {
 	const { t } = useTranslation()
 	const f = useFormatters()
+	const updateStatus = useMutation(api.appointments.updateStatus)
+	const isUpcoming = appt.status === "pending" || appt.status === "confirmed"
+
+	const handleStatus = (status: AppointmentStatus) =>
+		withToast(
+			() => updateStatus({ id: appt._id, status }),
+			t(`status.${status}`),
+			t("errors.updateStatusFailed"),
+		)
 
 	return (
-		<div className="flex items-center gap-3 py-3">
+		<div className="flex items-center gap-3 py-3 group">
 			<span className="text-xs font-mono text-(--text-muted) w-20 shrink-0">
 				{appt.startTime} – {appt.endTime}
 			</span>
@@ -118,7 +137,50 @@ function AppointmentRow({ appt }: { appt: BarberRow }) {
 				{appt.notes && <span className="subtle-xs">{appt.notes}</span>}
 			</div>
 			<span className="strong-sm tabular-nums">{f.formatPrice(appt.totalPrice)}</span>
-			<span className="muted-tiny">{t(`status.${appt.status}`)}</span>
+			<div className="flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+				{appt.status === "pending" && (
+					<>
+						<button
+							type="button"
+							onClick={() => void handleStatus("confirmed")}
+							className="p-1.5 rounded-md bg-(--success)/10 text-(--success) hover:bg-(--success)/20 transition-colors"
+							title={t("business.appointments.confirm")}
+							aria-label={t("business.appointments.confirm")}
+						>
+							<Check size={13} />
+						</button>
+						<button
+							type="button"
+							onClick={() => void handleStatus("cancelled")}
+							className="p-1.5 rounded-md bg-(--error)/10 text-(--error) hover:bg-(--error)/20 transition-colors"
+							title={t("business.appointments.cancel")}
+							aria-label={t("business.appointments.cancel")}
+						>
+							<X size={13} />
+						</button>
+					</>
+				)}
+				{appt.status === "confirmed" && (
+					<button
+						type="button"
+						onClick={() => void handleStatus("completed")}
+						className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-(--border) text-(--text-muted) hover:border-(--gold) hover:text-(--gold) transition-colors"
+					>
+						{t("business.appointments.complete")}
+					</button>
+				)}
+				{isUpcoming && (
+					<Link
+						to="/booking/$id"
+						params={{ id: appt._id }}
+						className="p-1.5 rounded-md text-(--text-muted) hover:text-(--gold) transition-colors"
+						title={t("booking.reschedule")}
+						aria-label={t("booking.reschedule")}
+					>
+						<RefreshCw size={13} />
+					</Link>
+				)}
+			</div>
 		</div>
 	)
 }

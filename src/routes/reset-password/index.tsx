@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next"
 import AuthShell from "#/components/AuthShell"
 import PasswordInput from "#/components/ui/PasswordInput"
 import { showToast } from "#/components/ui/Toast"
+import { validateNewPassword } from "#/lib/password"
 
 export const Route = createFileRoute("/reset-password/")({ component: ResetPasswordPage })
 
@@ -49,12 +50,9 @@ function ResetPasswordPage() {
 		if (!signIn) return
 		setLoading(true)
 		try {
-			if (password.length < 8) {
-				showToast(t("errors.passwordLength"), "error")
-				return
-			}
-			if (password !== confirmPassword) {
-				showToast(t("errors.passwordMismatch"), "error")
+			const validationError = validateNewPassword(password, confirmPassword)
+			if (validationError) {
+				showToast(t(validationError), "error")
 				return
 			}
 			const v = await signIn.resetPasswordEmailCode.verifyCode({ code })

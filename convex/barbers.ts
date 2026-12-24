@@ -1,6 +1,6 @@
 import { ConvexError, v } from "convex/values"
 import { type MutationCtx, mutation, query } from "./_generated/server"
-import { requireOwner } from "./lib/auth"
+import { getCurrentUser, requireOwner } from "./lib/auth"
 import { definedPatch } from "./lib/definedPatch"
 
 async function resolveAccountUser(ctx: MutationCtx, email?: string) {
@@ -26,12 +26,14 @@ export const listByShop = query({
 	},
 })
 
-export const getByUserId = query({
-	args: { userId: v.id("users") },
-	handler: async (ctx, args) => {
+export const getMyBarber = query({
+	args: {},
+	handler: async (ctx) => {
+		const user = await getCurrentUser(ctx)
+		if (!user) return null
 		return ctx.db
 			.query("barbers")
-			.withIndex("by_user_active", (q) => q.eq("userId", args.userId).eq("isActive", true))
+			.withIndex("by_user_active", (q) => q.eq("userId", user._id).eq("isActive", true))
 			.first()
 	},
 })

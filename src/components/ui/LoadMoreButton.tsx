@@ -1,7 +1,6 @@
+import type { PaginationStatus } from "convex/react"
 import { useTranslation } from "react-i18next"
 import { PAGE_SIZE } from "#/types"
-
-type PaginationStatus = "LoadingFirstPage" | "CanLoadMore" | "LoadingMore" | "Exhausted"
 
 export function LoadMoreButton({
 	status,

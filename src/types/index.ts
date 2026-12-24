@@ -1,5 +1,5 @@
 import type { SystemTableNames } from "convex/server"
-import type { Doc, Id, TableNames } from "../../convex/_generated/dataModel"
+import type { Doc, Id, TableNames } from "#convex/_generated/dataModel"
 
 const ID_RE = /^[a-z0-9]{32}$/
 

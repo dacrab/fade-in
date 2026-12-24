@@ -11,7 +11,6 @@ import {
 	Link2,
 	MapPin,
 	Phone,
-	QrCode,
 	Scissors,
 	Share2,
 	Star,
@@ -25,8 +24,8 @@ import { useFormatters } from "#/hooks/useFormatters"
 import { clientEnv } from "#/lib/env"
 import { todayIso } from "#/lib/format"
 import { type Barbershop, PAGE_SIZE } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import { WEEK_DAYS, weekdayOf } from "../../../convex/lib/slots"
+import { api } from "#convex/_generated/api"
+import { WEEK_DAYS, weekdayOf } from "#convex/lib/slots"
 
 export const Route = createFileRoute("/barbershops/$slug")({
 	loader: async ({ params }) => {
@@ -74,9 +73,6 @@ export const Route = createFileRoute("/barbershops/$slug")({
 
 // Loaded lazily: both are only needed after a user interaction.
 const BookingModal = lazy(() => import("#/components/BookingModal"))
-const QRCodeSVG = lazy(() =>
-	import("qrcode.react").then((module) => ({ default: module.QRCodeSVG })),
-)
 
 function ShopProfilePage() {
 	const data = Route.useLoaderData()
@@ -124,7 +120,6 @@ function ShopProfileContent({
 	const f = useFormatters()
 	const { slug } = Route.useParams()
 	const [bookingOpen, setBookingOpen] = useState(false)
-	const [showQr, setShowQr] = useState(false)
 	const [bookingUrl, setBookingUrl] = useState("")
 	const today = weekdayOf(todayIso())
 
@@ -404,20 +399,6 @@ function ShopProfileContent({
 										<Copy size={13} />
 									</button>
 								</div>
-								<button
-									type="button"
-									onClick={() => setShowQr((v) => !v)}
-									className="flex w-full items-center justify-center gap-1.5 py-2 text-[11px] text-(--text-subtle) transition-colors hover:text-(--gold)"
-								>
-									<QrCode size={12} /> {showQr ? t("shop.hideQr") : t("shop.showQr")}
-								</button>
-								{showQr && (
-									<div className="mt-3 flex justify-center rounded-(--radius) bg-white p-4">
-										<Suspense fallback={<Skeleton className="h-[140px] w-[140px]" />}>
-											<QRCodeSVG value={bookingUrl} size={140} />
-										</Suspense>
-									</div>
-								)}
 							</div>
 
 							{shop.socialLinks && (

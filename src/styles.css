@@ -70,7 +70,6 @@
   --strength-strong: #2f6b4f;
   --info: #4a5d7e;
   --header-height: 72px;
-  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
   --radius-sm: 3px;
   --radius: 5px;
   --radius-lg: 10px;
@@ -99,6 +98,35 @@
 .leaflet-popup-content{margin:0!important}
 .leaflet-container a.leaflet-popup-close-button{color:var(--text-muted)!important;right:8px!important;top:8px!important}
 
+.map-marker {
+  width: 32px;
+  height: 32px;
+  border-radius: 50% 50% 50% 0;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  transform: rotate(-45deg);
+  border: 2px solid var(--bg);
+  box-shadow: 0 4px 12px rgba(200, 75, 49, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.map-marker svg { transform: rotate(45deg); }
+.map-popup { min-width: 160px; padding: 4px; }
+.map-popup-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; color: var(--ink); }
+.map-popup-address { font-size: 12px; color: var(--text-muted); margin-bottom: 6px; }
+.map-popup-rating { font-size: 12px; color: var(--gold); margin-bottom: 8px; }
+.map-popup-link {
+  display: block;
+  text-align: center;
+  padding: 6px 12px;
+  background: linear-gradient(135deg, var(--gold), var(--gold-dark));
+  color: #fff;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
 
 * { box-sizing: border-box; }
 button, [role="button"], a, select, summary { cursor: pointer; }
@@ -116,7 +144,7 @@ body {
 }
 
 h1, h2 {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-optical-sizing: auto;
   font-weight: 500;
   letter-spacing: -0.028em;
@@ -138,7 +166,7 @@ h1, h2, h3 { text-wrap: balance; }
 
 
 .display {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-optical-sizing: auto;
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -403,7 +431,7 @@ h1, h2, h3 { text-wrap: balance; }
 
 
 .page-title {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-optical-sizing: auto;
   font-size: 2.25rem;
   line-height: 1.05;
@@ -419,7 +447,7 @@ h1, h2, h3 { text-wrap: balance; }
   margin-bottom: 1.75rem;
 }
 .section-title {
-  font-family: var(--font-display);
+  font-family: var(--font-serif);
   font-size: 1.5rem;
   line-height: 1.25;
   font-weight: 500;
@@ -549,11 +577,3 @@ h1, h2, h3 { text-wrap: balance; }
 }
 
 
-[data-base-ui-dialog-popup] {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border) !important;
-}
-[data-base-ui-menu-popup] {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border) !important;
-}

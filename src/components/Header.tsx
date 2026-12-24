@@ -20,17 +20,17 @@ const ROLE_NAV = {
 	customer: {
 		labelKey: "nav.dashboard",
 		icon: <LayoutDashboard size={14} />,
-		to: "/dashboard/overview",
+		to: "/dashboard",
 	},
-	barber: { labelKey: "nav.barber", icon: <Scissors size={14} />, to: "/barber/overview" },
-	owner: { labelKey: "nav.business", icon: <Building2 size={14} />, to: "/business/overview" },
-	admin: { labelKey: "nav.admin", icon: <ShieldCheck size={14} />, to: "/admin/overview" },
+	barber: { labelKey: "nav.barber", icon: <Scissors size={14} />, to: "/barber" },
+	owner: { labelKey: "nav.business", icon: <Building2 size={14} />, to: "/business" },
+	admin: { labelKey: "nav.admin", icon: <ShieldCheck size={14} />, to: "/admin" },
 } as const
 
-const NAV_LINK =
-	"relative py-2 text-[13px] font-medium text-(--text-muted) transition-colors duration-200 hover:text-(--text) after:absolute after:bottom-0 after:left-0 after:h-px after:w-0 after:bg-(--gold) after:transition-all after:duration-300 hover:after:w-full"
-const NAV_LINK_ACTIVE =
-	"relative py-2 text-[13px] font-medium text-(--text) after:absolute after:bottom-0 after:left-0 after:h-px after:w-full after:bg-(--gold)"
+const NAV_LINK_BASE =
+	"relative py-2 text-[13px] font-medium transition-colors duration-200 after:absolute after:bottom-0 after:left-0 after:h-px after:bg-(--gold) after:transition-all after:duration-300"
+const NAV_LINK = `${NAV_LINK_BASE} text-(--text-muted) hover:text-(--text) after:w-0 hover:after:w-full`
+const NAV_LINK_ACTIVE = `${NAV_LINK_BASE} text-(--text) after:w-full`
 
 const NAV_ITEMS = [
 	{ to: "/" as const, key: "nav.home" },

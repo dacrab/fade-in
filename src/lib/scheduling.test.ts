@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { parseId } from "#/types"
-import type { TableNames } from "../../convex/_generated/dataModel"
-import { assertDurationMatches, dayWindow, slotOptionsByBarber } from "../../convex/lib/scheduling"
-import { addMinutes, overlaps, timeToMinutes } from "../../convex/lib/slots"
+import type { TableNames } from "#convex/_generated/dataModel"
+import {
+	assertDurationMatches,
+	dayWindow,
+	slotOptionsByBarber,
+	summarizeTimeOff,
+} from "#convex/lib/scheduling"
+import { addMinutes, overlaps, timeToMinutes } from "#convex/lib/slots"
 
 function testId<T extends TableNames>(char: string) {
 	const id = parseId<T>(char.repeat(32))
@@ -101,5 +106,26 @@ describe("slotOptionsByBarber", () => {
 			),
 		).toEqual([])
 		expect(slotOptionsByBarber([], [], undefined, weekday, duration)).toEqual([])
+	})
+})
+
+describe("summarizeTimeOff", () => {
+	it("flags a shop-wide day off and collects blocked barber ids", () => {
+		const summary = summarizeTimeOff([{}, { barberId: BARBER_A }, { barberId: BARBER_B }])
+		expect(summary.shopClosed).toBe(true)
+		expect(summary.blockedBarberIds.has(BARBER_A)).toBe(true)
+		expect(summary.blockedBarberIds.has(BARBER_B)).toBe(true)
+	})
+
+	it("does not flag shop closure when only barbers are blocked", () => {
+		const summary = summarizeTimeOff([{ barberId: BARBER_A }])
+		expect(summary.shopClosed).toBe(false)
+		expect(summary.blockedBarberIds.has(BARBER_A)).toBe(true)
+	})
+
+	it("returns an open summary for no rows", () => {
+		const summary = summarizeTimeOff([])
+		expect(summary.shopClosed).toBe(false)
+		expect(summary.blockedBarberIds.size).toBe(0)
 	})
 })

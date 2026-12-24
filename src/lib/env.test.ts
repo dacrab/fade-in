@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { clerkIssuerDomainSchema, publicSiteUrlSchema } from "../../convex/lib/env"
-import { parsePolarWebhook } from "../../convex/lib/polarWebhook"
+import { clerkIssuerDomainSchema, publicSiteUrlSchema } from "#convex/lib/env"
+import { parsePolarWebhook } from "#convex/lib/polarWebhook"
 import { parseClerkProxyEnv, parseClientEnv, parseServerSentryEnv } from "./env"
 
 describe("parseClientEnv", () => {

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest"
 import { parseId, parseUserRole } from "#/types"
-import { definedPatch } from "../../convex/lib/definedPatch"
-import { escapeHtml } from "../../convex/lib/escapeHtml"
+import { definedPatch } from "#convex/lib/definedPatch"
+import { escapeHtml } from "#convex/lib/escapeHtml"
 import {
 	assertValidDuration,
 	assertValidWorkingHours,
 	SERVICE_CATEGORIES,
 	serviceCategoryValidator,
-} from "../../convex/validators"
+} from "#convex/validators"
 
 describe("assertValidDuration", () => {
 	it("accepts the inclusive 1..480 minute range", () => {

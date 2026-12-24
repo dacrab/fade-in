@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { generateSlots, weekdayOf } from "../../convex/lib/slots"
+import { generateSlots, weekdayOf } from "#convex/lib/slots"
 
 describe("weekdayOf", () => {
 	it("maps ISO dates to Monday-first weekday names", () => {

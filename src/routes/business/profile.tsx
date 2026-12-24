@@ -8,11 +8,11 @@ import { z } from "zod"
 import { showToast, withToast } from "#/components/ui/Toast"
 import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { parseId } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import type { Doc } from "../../../convex/_generated/dataModel"
-import { definedPatch } from "../../../convex/lib/definedPatch"
-import { SLOT_CONFIG, WEEK_DAYS, type WeekDay } from "../../../convex/lib/slots"
-import { slugify } from "../../../convex/lib/slug"
+import { api } from "#convex/_generated/api"
+import type { Doc } from "#convex/_generated/dataModel"
+import { definedPatch } from "#convex/lib/definedPatch"
+import { DEFAULT_DAY_HOURS, WEEK_DAYS, type WeekDay } from "#convex/lib/slots"
+import { slugify } from "#convex/lib/slug"
 
 export const Route = createFileRoute("/business/profile")({ component: BusinessProfile })
 
@@ -43,18 +43,11 @@ const EMPTY: ShopForm = {
 	website: "",
 }
 
-const two = (n: number) => String(n).padStart(2, "0")
-const DEFAULT_DAY = {
-	open: `${two(SLOT_CONFIG.START_HOUR)}:00`,
-	close: `${two(SLOT_CONFIG.END_HOUR)}:00`,
-	closed: false,
-}
-
 type WorkingHoursForm = Record<WeekDay, { open: string; close: string; closed: boolean }>
 
 function hoursFor(wh: Doc<"barbershops">["workingHours"]): WorkingHoursForm {
 	return Object.fromEntries(
-		WEEK_DAYS.map((day) => [day, { ...(wh?.[day] ?? DEFAULT_DAY) }]),
+		WEEK_DAYS.map((day) => [day, { ...(wh?.[day] ?? DEFAULT_DAY_HOURS) }]),
 	) as WorkingHoursForm
 }
 
@@ -156,22 +149,19 @@ function BusinessProfile() {
 			workingHours: hours,
 		})
 		const result = await withToast(
-			() =>
-				shop
-					? updateShop({ id: shop._id, ...payload })
-					: createShop({ slug: slugify(form.name), ...payload }),
+			() => (shop ? updateShop({ id: shop._id, ...payload }) : createShop(payload)),
 			shop ? t("business.profile.saved") : t("business.profile.created"),
 			t("errors.shopFailed"),
 		)
 		setSaving(false)
 		if (result.ok && !shop) {
-			void router.navigate({ to: "/business/overview" })
+			void router.navigate({ to: "/business" })
 		}
 	}
 
 	return (
-		<div className="px-8 py-8">
-			<div className="max-w-2xl mx-auto px-6 py-8">
+		<div className="px-5 py-8 md:px-8 md:py-10">
+			<div className="mx-auto max-w-2xl">
 				<div className="mb-5">
 					<h1 className="section-title">
 						{shop ? t("business.profile.editTitle") : t("business.profile.createTitle")}

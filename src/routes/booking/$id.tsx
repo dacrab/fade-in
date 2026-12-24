@@ -17,13 +17,15 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { z } from "zod"
 import { Skeleton } from "#/components/ui/Skeleton"
+import { SlotPicker } from "#/components/ui/SlotPicker"
 import { AppointmentStatusBadge, PaymentStatusBadge } from "#/components/ui/StatusBadge"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
 import { parseId } from "#/types"
-import { api } from "../../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
+import { addMinutes } from "#convex/lib/slots"
 
 const searchSchema = z.object({
 	payment: z.enum(["success", "canceled"]).optional(),
@@ -58,14 +60,6 @@ const PAYMENT_NOTICE = {
 	},
 } as const
 
-interface RescheduleValues {
-	date: string
-	startTime: string
-	endTime: string
-}
-
-const EMPTY_RESCHEDULE: RescheduleValues = { date: "", startTime: "", endTime: "" }
-
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: large linear JSX view component
 function BookingPage() {
 	const { t } = useTranslation()
@@ -86,20 +80,35 @@ function BookingPage() {
 	const reschedule = useMutation(api.appointments.reschedule)
 
 	const [showReschedule, setShowReschedule] = useState(false)
-	const [rescheduleValues, setRescheduleValues] = useState<RescheduleValues>(EMPTY_RESCHEDULE)
+	const [rescheduleDate, setRescheduleDate] = useState("")
+	const [rescheduleSlot, setRescheduleSlot] = useState("")
 	const [rescheduling, setRescheduling] = useState(false)
 	const minDate = nextDayIso()
 
+	const durationMinutes = services?.reduce((sum, service) => sum + service.durationMinutes, 0) || 30
+	const rescheduleSlots = useQuery(
+		api.appointments.getAvailableSlots,
+		showReschedule && parsedId && appt && rescheduleDate
+			? {
+					barbershopId: appt.barbershopId,
+					barberId: appt.barberId,
+					date: rescheduleDate,
+					durationMinutes,
+					excludeId: parsedId,
+				}
+			: "skip",
+	)
+
 	const handleReschedule = async () => {
-		if (!parsedId) return
+		if (!(parsedId && rescheduleDate && rescheduleSlot)) return
 		setRescheduling(true)
 		const result = await withToast(
 			() =>
 				reschedule({
 					id: parsedId,
-					date: rescheduleValues.date,
-					startTime: rescheduleValues.startTime,
-					endTime: rescheduleValues.endTime,
+					date: rescheduleDate,
+					startTime: rescheduleSlot,
+					endTime: addMinutes(rescheduleSlot, durationMinutes),
 				}),
 			t("booking.rescheduled"),
 			t("errors.rescheduleFailed"),
@@ -107,12 +116,10 @@ function BookingPage() {
 		setRescheduling(false)
 		if (result.ok) {
 			setShowReschedule(false)
-			setRescheduleValues(EMPTY_RESCHEDULE)
+			setRescheduleDate("")
+			setRescheduleSlot("")
 		}
 	}
-
-	const setRescheduleField = (field: keyof RescheduleValues) => (value: string) =>
-		setRescheduleValues((prev) => ({ ...prev, [field]: value }))
 
 	const handleCancel = () => {
 		if (!parsedId) return
@@ -130,12 +137,15 @@ function BookingPage() {
 	const ownerAdmin = user?.role === "owner" || user?.role === "admin"
 	const isCustomer = appt?.customerId === user?.id
 	const isShopOwner = ownerAdmin && shop?.ownerId === user?.id
-	const canReschedule = isCustomer || isShopOwner
+	const isAssignedBarber = barber?.userId === user?.id
+	const canReschedule = isCustomer || isShopOwner || isAssignedBarber
+	const backTo =
+		user?.role === "barber" ? "/barber" : ownerAdmin ? "/business/appointments" : "/dashboard"
 
 	return (
 		<main className="page-main">
 			<div className="page-wrap max-w-3xl px-5 py-10 md:px-8 md:py-14">
-				<Link to={ownerAdmin ? "/business/appointments" : "/dashboard/overview"} className="back-link">
+				<Link to={backTo} className="back-link">
 					<ArrowLeft size={14} />
 					{t("common.back")}
 				</Link>
@@ -287,57 +297,32 @@ function BookingPage() {
 									}}
 									className="mt-5 space-y-4"
 								>
-									<div>
-										<label className="field-label" htmlFor="reschedule-date">
-											{t("booking.pickDate")}
-										</label>
-										<input
-											id="reschedule-date"
-											type="date"
-											className="input"
-											min={minDate}
-											value={rescheduleValues.date}
-											onChange={(e) => setRescheduleField("date")(e.target.value)}
-											required
-										/>
-									</div>
-									<div className="grid grid-cols-2 gap-4">
-										<div>
-											<label className="field-label" htmlFor="reschedule-start">
-												{t("booking.startTime")}
-											</label>
-											<input
-												id="reschedule-start"
-												type="time"
-												className="input"
-												value={rescheduleValues.startTime}
-												onChange={(e) => setRescheduleField("startTime")(e.target.value)}
-												required
-											/>
-										</div>
-										<div>
-											<label className="field-label" htmlFor="reschedule-end">
-												{t("booking.endTime")}
-											</label>
-											<input
-												id="reschedule-end"
-												type="time"
-												className="input"
-												value={rescheduleValues.endTime}
-												onChange={(e) => setRescheduleField("endTime")(e.target.value)}
-												required
-											/>
-										</div>
-									</div>
+									<SlotPicker
+										id="reschedule-date"
+										date={rescheduleDate}
+										onDateChange={(date) => {
+											setRescheduleDate(date)
+											setRescheduleSlot("")
+										}}
+										minDate={minDate}
+										slots={rescheduleSlots}
+										selectedSlot={rescheduleSlot}
+										onSelectSlot={setRescheduleSlot}
+									/>
 									<div className="flex flex-wrap gap-3 pt-1">
-										<button type="submit" disabled={rescheduling} className="btn btn-primary btn-sm">
+										<button
+											type="submit"
+											disabled={rescheduling || !rescheduleSlot}
+											className="btn btn-primary btn-sm"
+										>
 											{rescheduling ? t("common.loading") : t("booking.rescheduleConfirm")}
 										</button>
 										<button
 											type="button"
 											onClick={() => {
 												setShowReschedule(false)
-												setRescheduleValues(EMPTY_RESCHEDULE)
+												setRescheduleDate("")
+												setRescheduleSlot("")
 											}}
 											className="btn btn-ghost btn-sm"
 										>

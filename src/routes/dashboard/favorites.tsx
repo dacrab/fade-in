@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next"
 import ShopCard from "#/components/ShopCard"
 import { ShopCardSkeletons } from "#/components/ui/Skeleton"
 import { useAuth } from "#/hooks/useAuth"
-import { api } from "../../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
 
 export const Route = createFileRoute("/dashboard/favorites")({ component: FavoritesPage })
 
@@ -23,7 +23,7 @@ function FavoritesPage() {
 	return (
 		<main className="page-main">
 			<div className="page-wrap max-w-3xl py-8">
-				<Link to="/dashboard/overview" className="back-link mb-4">
+				<Link to="/dashboard" className="back-link mb-4">
 					<ArrowLeft size={14} /> {t("nav.dashboard")}
 				</Link>
 				<h1 className="page-title mb-6">{t("dashboard.favoritesTitle")}</h1>

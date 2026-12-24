@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { useMutation, useQuery } from "convex/react"
-import { Check, ChevronLeft, ChevronRight, Clock, X } from "lucide-react"
+import { Check, Clock, X } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SkeletonRows } from "#/components/ui/Skeleton"
@@ -10,9 +10,8 @@ import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useFormatters } from "#/hooks/useFormatters"
 import { todayIso } from "#/lib/format"
 import type { AppointmentStatus } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import type { Id } from "../../../convex/_generated/dataModel"
-import { WEEK_DAYS } from "../../../convex/lib/slots"
+import { api } from "#convex/_generated/api"
+import type { Id } from "#convex/_generated/dataModel"
 
 export const Route = createFileRoute("/business/appointments")({ component: BusinessAppointments })
 
@@ -40,12 +39,21 @@ function BusinessAppointments() {
 	const completed = appointments?.filter((a) => a.status === "completed") ?? []
 
 	return (
-		<div className="px-8 py-8">
+		<div className="px-5 py-8 md:px-8 md:py-10">
 			<h1 className="section-title mb-5">{t("business.appointments.title")}</h1>
 
-			<div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
+			<div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] gap-6">
 				<div>
-					<MiniCalendar selected={selectedDate} onSelect={setSelectedDate} />
+					<label className="field-label" htmlFor="appointments-date">
+						{t("booking.pickDate")}
+					</label>
+					<input
+						id="appointments-date"
+						type="date"
+						className="input"
+						value={selectedDate}
+						onChange={(e) => setSelectedDate(e.target.value)}
+					/>
 					{selectedDate && (
 						<button
 							type="button"
@@ -139,88 +147,6 @@ function BusinessAppointments() {
 						</div>
 					)}
 				</div>
-			</div>
-		</div>
-	)
-}
-
-function MiniCalendar({ selected, onSelect }: { selected: string; onSelect: (d: string) => void }) {
-	const { t } = useTranslation()
-	const f = useFormatters()
-	const [viewDate, setViewDate] = useState(() => {
-		const d = selected ? new Date(selected) : new Date()
-		return { year: d.getFullYear(), month: d.getMonth() }
-	})
-
-	const daysInMonth = new Date(viewDate.year, viewDate.month + 1, 0).getDate()
-	const firstDay = new Date(viewDate.year, viewDate.month, 1).getDay()
-	const offset = firstDay === 0 ? 6 : firstDay - 1
-
-	const today = todayIso()
-	const monthLabel = f.formatMonthYear(viewDate.year, viewDate.month)
-
-	const shift = (dir: 1 | -1) =>
-		setViewDate((v) => {
-			const m = v.month + dir
-			return m < 0
-				? { year: v.year - 1, month: 11 }
-				: m > 11
-					? { year: v.year + 1, month: 0 }
-					: { ...v, month: m }
-		})
-
-	const toDateStr = (day: number) =>
-		`${viewDate.year}-${String(viewDate.month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`
-
-	return (
-		<div className="card p-4">
-			<div className="flex items-center justify-between mb-3">
-				<button
-					type="button"
-					onClick={() => shift(-1)}
-					className="p-1 rounded-md hover:bg-(--bg-input) text-(--text-muted) transition-colors"
-				>
-					<ChevronLeft size={16} />
-				</button>
-				<span className="strong-sm capitalize">{monthLabel}</span>
-				<button
-					type="button"
-					onClick={() => shift(1)}
-					className="p-1 rounded-md hover:bg-(--bg-input) text-(--text-muted) transition-colors"
-				>
-					<ChevronRight size={16} />
-				</button>
-			</div>
-
-			<div className="grid grid-cols-7 mb-1">
-				{WEEK_DAYS.map((day) => (
-					<div key={day} className="text-[10px] text-(--text-subtle) text-center py-1 font-medium">
-						{t(`days.short.${day}`)}
-					</div>
-				))}
-			</div>
-
-			<div className="grid grid-cols-7 gap-0.5">
-				{Array.from({ length: offset }, (_, i) => (
-					// biome-ignore lint/suspicious/noArrayIndexKey: calendar empty cells
-					<div key={i} />
-				))}
-				{Array.from({ length: daysInMonth }, (_, i) => {
-					const day = i + 1
-					const dateStr = toDateStr(day)
-					const isSelected = dateStr === selected
-					const isToday = dateStr === today
-					return (
-						<button
-							key={day}
-							type="button"
-							onClick={() => onSelect(dateStr)}
-							className={`w-8 h-8 rounded-md text-xs font-medium transition-colors mx-auto flex items-center justify-center ${isSelected ? "bg-(--gold) text-white" : isToday ? "border border-(--gold) text-(--gold)" : "text-(--text-muted) hover:bg-(--bg-input) hover:text-(--text)"}`}
-						>
-							{day}
-						</button>
-					)
-				})}
 			</div>
 		</div>
 	)

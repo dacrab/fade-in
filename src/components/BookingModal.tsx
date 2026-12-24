@@ -1,36 +1,151 @@
 import { useAction, useMutation, useQuery } from "convex/react"
+import type { FunctionReturnType } from "convex/server"
 import { Check, ChevronLeft, ChevronRight, Users } from "lucide-react"
-import { useState } from "react"
+import { type ReactNode, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useAuth } from "#/hooks/useAuth"
 import { useFormatters } from "#/hooks/useFormatters"
 import { nextDayIso } from "#/lib/format"
 import type { Barbershop } from "#/types"
-import { api } from "../../convex/_generated/api"
-import type { Id } from "../../convex/_generated/dataModel"
-import { addMinutes } from "../../convex/lib/slots"
+import { api } from "#convex/_generated/api"
+import type { Id } from "#convex/_generated/dataModel"
+import { addMinutes } from "#convex/lib/slots"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./ui/Dialog"
+import { SlotPicker } from "./ui/SlotPicker"
 import { showToast } from "./ui/Toast"
 
 type Step = 1 | 2 | 3 | 4
+type BarberChoice = Id<"barbers"> | "any"
+type Services = FunctionReturnType<typeof api.services.listByShop>
+type Barbers = FunctionReturnType<typeof api.barbers.listByShop>
 
-const PREV_STEP: Record<Step, Step> = { 1: 1, 2: 1, 3: 2, 4: 3 }
-const NEXT_STEP: Record<Step, Step> = { 1: 2, 2: 3, 3: 4, 4: 4 }
+const STEPS = ["services", "barber", "date", "confirm"] as const
+const PAYMENT_METHODS = [
+	["onsite", "booking.payAtShop"],
+	["online", "booking.payOnline"],
+] as const
 
-type BookingPayload = {
-	barbershopId: Id<"barbershops">
-	barberId: Id<"barbers">
-	serviceIds: Id<"services">[]
-	date: string
-	startTime: string
-	endTime: string
-	notes?: string
+function parsePolarCheckoutUrl(raw: string): string {
+	const parsed = new URL(raw)
+	const trustedHost = parsed.hostname === "polar.sh" || parsed.hostname.endsWith(".polar.sh")
+	if (parsed.protocol !== "https:" || !trustedHost) throw new Error("Invalid checkout URL")
+	return parsed.href
 }
 
 const optionClass = (selected: boolean) =>
 	selected
 		? "border-(--gold)/40 bg-(--gold)/5"
 		: "border-(--border) bg-(--bg-card) hover:border-(--border-hover)"
+
+function CheckBox({ checked }: { checked: boolean }) {
+	return (
+		<div
+			className={`flex h-5 w-5 items-center justify-center rounded-[3px] border transition-colors duration-200 ${checked ? "border-(--gold) bg-(--gold)" : "border-(--border-hover) bg-(--bg-card)"}`}
+		>
+			{checked && <Check size={12} className="text-(--bg-card)" />}
+		</div>
+	)
+}
+
+function OptionButton({
+	selected,
+	onClick,
+	children,
+}: {
+	selected: boolean
+	onClick: () => void
+	children: ReactNode
+}) {
+	return (
+		<button
+			type="button"
+			onClick={onClick}
+			className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
+		>
+			{children}
+		</button>
+	)
+}
+
+function StepServices({
+	services,
+	selected,
+	onToggle,
+}: {
+	services: Services | undefined
+	selected: Id<"services">[]
+	onToggle: (id: Id<"services">) => void
+}) {
+	const { t } = useTranslation()
+	const f = useFormatters()
+
+	if (!services) return <p className="subtle-sm">{t("common.loading")}</p>
+	if (services.length === 0) return <p className="subtle-sm">{t("booking.noServices")}</p>
+
+	return (
+		<div className="space-y-3">
+			<p className="muted-sm mb-4">{t("booking.selectServices")}</p>
+			{services.map((svc) => (
+				<OptionButton
+					key={svc._id}
+					selected={selected.includes(svc._id)}
+					onClick={() => onToggle(svc._id)}
+				>
+					<CheckBox checked={selected.includes(svc._id)} />
+					<div className="flex-1 min-w-0">
+						<div className="strong-sm">{svc.name}</div>
+						<div className="field-hint">{t("booking.duration", { minutes: svc.durationMinutes })}</div>
+					</div>
+					<div className="font-semibold text-sm text-(--gold)">{f.formatPrice(svc.price)}</div>
+				</OptionButton>
+			))}
+		</div>
+	)
+}
+
+function StepBarber({
+	barbers,
+	choice,
+	onChoose,
+}: {
+	barbers: Barbers | undefined
+	choice: BarberChoice | null
+	onChoose: (choice: BarberChoice) => void
+}) {
+	const { t } = useTranslation()
+
+	if (!barbers) return <p className="subtle-sm">{t("common.loading")}</p>
+	if (barbers.length === 0) return <p className="subtle-sm">{t("booking.noBarbers")}</p>
+
+	return (
+		<div className="space-y-3">
+			<p className="muted-sm mb-4">{t("booking.chooseBarber")}</p>
+			<OptionButton selected={choice === "any"} onClick={() => onChoose("any")}>
+				<div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-(--gold)/10 text-(--gold)">
+					<Users size={18} />
+				</div>
+				<div className="flex-1">
+					<div className="strong-sm">{t("booking.anyBarber")}</div>
+				</div>
+				<CheckBox checked={choice === "any"} />
+			</OptionButton>
+			{barbers.map((b) => (
+				<OptionButton key={b._id} selected={choice === b._id} onClick={() => onChoose(b._id)}>
+					<div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 bg-(--gold)/10 text-(--gold)">
+						<span className="text-sm font-semibold">{b.name.charAt(0)}</span>
+					</div>
+					<div className="flex-1">
+						<div className="strong-sm">{b.name}</div>
+						{b.specializations.length > 0 && (
+							<div className="field-hint">{b.specializations.join(", ")}</div>
+						)}
+					</div>
+					<CheckBox checked={choice === b._id} />
+				</OptionButton>
+			))}
+		</div>
+	)
+}
 
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: large linear JSX view component
 export default function BookingModal({ shop, onClose }: { shop: Barbershop; onClose: () => void }) {
@@ -39,13 +154,11 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 	const { user } = useAuth()
 	const [step, setStep] = useState<Step>(1)
 	const [selectedServices, setSelectedServices] = useState<Id<"services">[]>([])
-	const [selectedBarber, setSelectedBarber] = useState<Id<"barbers"> | null>(null)
+	const [barberChoice, setBarberChoice] = useState<BarberChoice | null>(null)
 	const [selectedDate, setSelectedDate] = useState("")
 	const [selectedSlot, setSelectedSlot] = useState("")
 	const [notes, setNotes] = useState("")
 	const [loading, setLoading] = useState(false)
-	const [anyBarber, setAnyBarber] = useState(false)
-	const [resolvedBarberId, setResolvedBarberId] = useState<Id<"barbers"> | null>(null)
 	const [paymentMethod, setPaymentMethod] = useState<"onsite" | "online">("onsite")
 
 	const services = useQuery(api.services.listByShop, { barbershopId: shop._id })
@@ -57,54 +170,36 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 
 	const slots = useQuery(
 		api.appointments.getAvailableSlots,
-		selectedBarber && selectedDate && !anyBarber
-			? {
-					barbershopId: shop._id,
-					barberId: selectedBarber,
-					date: selectedDate,
-					durationMinutes: totalDuration,
-				}
-			: "skip",
-	)
-
-	const shopSlots = useQuery(
-		api.appointments.getAvailableSlotsForShop,
-		anyBarber && selectedDate
+		barberChoice && selectedDate
 			? {
 					barbershopId: shop._id,
 					date: selectedDate,
 					durationMinutes: totalDuration,
+					...(barberChoice === "any" ? {} : { barberId: barberChoice }),
 				}
 			: "skip",
 	)
 
-	const slotOptions: { startTime: string; barberId: Id<"barbers"> }[] | undefined = anyBarber
-		? shopSlots
-		: selectedBarber
-			? slots?.map((startTime) => ({ startTime, barberId: selectedBarber }))
-			: undefined
+	const chosenBarberId =
+		barberChoice === "any"
+			? (slots?.find((s) => s.startTime === selectedSlot)?.barberId ?? null)
+			: barberChoice
 
 	const createCheckout = useAction(api.payments.createCheckoutSession)
 	const createAppointment = useMutation(api.appointments.create)
-
 	const minDate = nextDayIso()
 
 	const toggleService = (id: Id<"services">) =>
 		setSelectedServices((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]))
 
+	const pickBarber = (choice: BarberChoice) => {
+		setBarberChoice(choice)
+		setSelectedSlot("")
+	}
+
 	const pickDate = (date: string) => {
 		setSelectedDate(date)
 		setSelectedSlot("")
-		setResolvedBarberId(null)
-	}
-
-	const submitBooking = async (booking: BookingPayload) => {
-		if (paymentMethod === "online") {
-			const { url } = await createCheckout(booking)
-			window.location.href = url
-			return
-		}
-		await createAppointment(booking)
 	}
 
 	const handleConfirm = async () => {
@@ -112,23 +207,26 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 			showToast(t("booking.signInRequired"), "error")
 			return
 		}
-		const barberId = anyBarber ? resolvedBarberId : selectedBarber
-		if (!(barberId && selectedDate && selectedSlot)) return
+		if (!(chosenBarberId && selectedDate && selectedSlot)) return
 		setLoading(true)
 		try {
-			await submitBooking({
+			const booking = {
 				barbershopId: shop._id,
-				barberId,
+				barberId: chosenBarberId,
 				serviceIds: selectedServices,
 				date: selectedDate,
 				startTime: selectedSlot,
 				endTime: addMinutes(selectedSlot, totalDuration),
 				...(notes ? { notes } : {}),
-			})
-			if (paymentMethod === "onsite") {
-				showToast(t("booking.booked"), "success")
-				onClose()
 			}
+			if (paymentMethod === "online") {
+				const { url } = await createCheckout(booking)
+				window.location.assign(parsePolarCheckoutUrl(url))
+				return
+			}
+			await createAppointment(booking)
+			showToast(t("booking.booked"), "success")
+			onClose()
 		} catch {
 			showToast(t("booking.failed"), "error")
 		} finally {
@@ -136,28 +234,18 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 		}
 	}
 
-	const stepKeys = ["services", "barber", "date", "confirm"] as const
-	const stepLabels = stepKeys.map((k) => t(`booking.steps.${k}`))
+	const stepLabels = STEPS.map((k) => t(`booking.steps.${k}`))
 	const canNext =
 		(step === 1 && selectedServices.length > 0) ||
-		(step === 2 && (selectedBarber !== null || anyBarber)) ||
-		(step === 3 &&
-			selectedDate !== "" &&
-			selectedSlot !== "" &&
-			(anyBarber ? resolvedBarberId !== null : selectedBarber !== null)) ||
+		(step === 2 && barberChoice !== null) ||
+		(step === 3 && selectedDate !== "" && selectedSlot !== "" && chosenBarberId !== null) ||
 		step === 4
 
-	const selectedBarberDoc = barbers?.find((b) => b._id === selectedBarber)
-
+	const chosenBarber = barbers?.find((b) => b._id === chosenBarberId)
 	const summaryRows: [string, string][] = [
 		[t("booking.summaryFields.shop"), shop.name],
 		[t("booking.summaryFields.services"), selectedServiceDocs.map((s) => s.name).join(", ")],
-		[
-			t("booking.summaryFields.barber"),
-			anyBarber
-				? (barbers?.find((b) => b._id === resolvedBarberId)?.name ?? t("booking.anyBarber"))
-				: (selectedBarberDoc?.name ?? "—"),
-		],
+		[t("booking.summaryFields.barber"), chosenBarber?.name ?? t("booking.anyBarber")],
 		[t("booking.summaryFields.date"), f.formatDate(selectedDate)],
 		[t("booking.summaryFields.time"), selectedSlot],
 		[t("booking.summaryFields.duration"), t("booking.duration", { minutes: totalDuration })],
@@ -195,149 +283,20 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 
 				<div className="px-6 pb-2 max-h-[55vh] overflow-y-auto">
 					{step === 1 && (
-						<div className="space-y-3">
-							<p className="muted-sm mb-4">{t("booking.selectServices")}</p>
-							{!services ? (
-								<p className="subtle-sm">{t("common.loading")}</p>
-							) : services.length === 0 ? (
-								<p className="subtle-sm">{t("booking.noServices")}</p>
-							) : (
-								services.map((svc) => {
-									const selected = selectedServices.includes(svc._id)
-									return (
-										<button
-											key={svc._id}
-											type="button"
-											onClick={() => toggleService(svc._id)}
-											className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
-										>
-											<div
-												className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-[3px] border transition-colors duration-200 ${selected ? "border-(--gold) bg-(--gold)" : "border-(--border-hover) bg-(--bg-card)"}`}
-											>
-												{selected && <Check size={12} className="text-(--bg-card)" />}
-											</div>
-											<div className="flex-1 min-w-0">
-												<div className="strong-sm">{svc.name}</div>
-												<div className="field-hint">
-													{t("booking.duration", { minutes: svc.durationMinutes })}
-												</div>
-											</div>
-											<div className="font-semibold text-sm text-(--gold)">{f.formatPrice(svc.price)}</div>
-										</button>
-									)
-								})
-							)}
-						</div>
+						<StepServices services={services} selected={selectedServices} onToggle={toggleService} />
 					)}
-
-					{step === 2 && (
-						<div className="space-y-3">
-							<p className="muted-sm mb-4">{t("booking.chooseBarber")}</p>
-							{!barbers ? (
-								<p className="subtle-sm">{t("common.loading")}</p>
-							) : barbers.length === 0 ? (
-								<p className="subtle-sm">{t("booking.noBarbers")}</p>
-							) : (
-								<>
-									<button
-										type="button"
-										onClick={() => {
-											setAnyBarber(true)
-											setSelectedBarber(null)
-											setSelectedSlot("")
-											setResolvedBarberId(null)
-										}}
-										className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(anyBarber)}`}
-									>
-										<div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-(--gold)/10 text-(--gold)">
-											<Users size={18} />
-										</div>
-										<div className="flex-1">
-											<div className="strong-sm">{t("booking.anyBarber")}</div>
-										</div>
-										{anyBarber && (
-											<div className="flex h-5 w-5 items-center justify-center rounded-[3px] bg-(--gold)">
-												<Check size={14} className="text-(--bg-card)" />
-											</div>
-										)}
-									</button>
-									{barbers.map((b) => {
-										const selected = !anyBarber && selectedBarber === b._id
-										return (
-											<button
-												key={b._id}
-												type="button"
-												onClick={() => {
-													setAnyBarber(false)
-													setSelectedBarber(b._id)
-													setSelectedSlot("")
-													setResolvedBarberId(b._id)
-												}}
-												className={`flex w-full cursor-pointer items-center gap-3 rounded-(--radius) border p-4 text-left transition-colors duration-200 ${optionClass(selected)}`}
-											>
-												<div className="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 bg-(--gold)/10 text-(--gold)">
-													<span className="text-sm font-semibold">{b.name.charAt(0)}</span>
-												</div>
-												<div className="flex-1">
-													<div className="strong-sm">{b.name}</div>
-													{b.specializations.length > 0 && (
-														<div className="field-hint">{b.specializations.join(", ")}</div>
-													)}
-												</div>
-												{selected && (
-													<div className="flex h-5 w-5 items-center justify-center rounded-[3px] bg-(--gold)">
-														<Check size={14} className="text-(--bg-card)" />
-													</div>
-												)}
-											</button>
-										)
-									})}
-								</>
-							)}
-						</div>
-					)}
-
+					{step === 2 && <StepBarber barbers={barbers} choice={barberChoice} onChoose={pickBarber} />}
 					{step === 3 && (
 						<div className="space-y-5">
-							<div>
-								<label className="block strong-sm mb-2" htmlFor="booking-date">
-									{t("booking.pickDate")}
-								</label>
-								<input
-									id="booking-date"
-									type="date"
-									className="input"
-									min={minDate}
-									value={selectedDate}
-									onChange={(e) => pickDate(e.target.value)}
-								/>
-							</div>
-							{selectedDate && (
-								<div>
-									<p className="block strong-sm mb-3">{t("booking.availableSlots")}</p>
-									{slotOptions === undefined ? (
-										<p className="subtle-sm">{t("booking.loadingSlots")}</p>
-									) : slotOptions.length === 0 ? (
-										<p className="subtle-sm">{t("booking.noSlots")}</p>
-									) : (
-										<div className="grid grid-cols-4 gap-2">
-											{slotOptions.map(({ startTime, barberId }) => (
-												<button
-													key={startTime}
-													type="button"
-													onClick={() => {
-														setSelectedSlot(startTime)
-														setResolvedBarberId(barberId)
-													}}
-													className={`cursor-pointer rounded-(--radius) border px-2 py-2.5 text-xs font-medium tabular-nums transition-colors duration-200 ${selectedSlot === startTime ? "border-(--gold) bg-(--gold) text-white" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--gold)/40"}`}
-												>
-													{startTime}
-												</button>
-											))}
-										</div>
-									)}
-								</div>
-							)}
+							<SlotPicker
+								id="booking-date"
+								date={selectedDate}
+								onDateChange={pickDate}
+								minDate={minDate}
+								slots={slots}
+								selectedSlot={selectedSlot}
+								onSelectSlot={setSelectedSlot}
+							/>
 							<div>
 								<label className="block strong-sm mb-2" htmlFor="booking-notes">
 									{t("booking.notes")}
@@ -353,7 +312,6 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 							</div>
 						</div>
 					)}
-
 					{step === 4 && (
 						<div className="space-y-5">
 							<h3 className="font-serif text-xl font-medium tracking-[-0.02em] text-(--text)">
@@ -376,20 +334,16 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 							<div>
 								<p className="block strong-sm mb-2">{t("booking.paymentMethod")}</p>
 								<div className="grid grid-cols-2 gap-2">
-									<button
-										type="button"
-										onClick={() => setPaymentMethod("onsite")}
-										className={`cursor-pointer rounded-(--radius) border px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${paymentMethod === "onsite" ? "border-(--gold)/40 bg-(--gold)/5 text-(--text)" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--border-hover)"}`}
-									>
-										{t("booking.payAtShop")}
-									</button>
-									<button
-										type="button"
-										onClick={() => setPaymentMethod("online")}
-										className={`cursor-pointer rounded-(--radius) border px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${paymentMethod === "online" ? "border-(--gold)/40 bg-(--gold)/5 text-(--text)" : "border-(--border) bg-(--bg-card) text-(--text) hover:border-(--border-hover)"}`}
-									>
-										{t("booking.payOnline")}
-									</button>
+									{PAYMENT_METHODS.map(([value, labelKey]) => (
+										<button
+											key={value}
+											type="button"
+											onClick={() => setPaymentMethod(value)}
+											className={`cursor-pointer rounded-(--radius) border px-3 py-2.5 text-sm font-medium transition-colors duration-200 ${optionClass(paymentMethod === value)}`}
+										>
+											{t(labelKey)}
+										</button>
+									))}
 								</div>
 							</div>
 						</div>
@@ -400,7 +354,7 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 					{step > 1 && (
 						<button
 							type="button"
-							onClick={() => setStep((s) => PREV_STEP[s])}
+							onClick={() => setStep((s) => (s > 1 ? ((s - 1) as Step) : s))}
 							className="btn btn-secondary"
 						>
 							<ChevronLeft size={16} /> {t("common.back")}
@@ -408,7 +362,9 @@ export default function BookingModal({ shop, onClose }: { shop: Barbershop; onCl
 					)}
 					<button
 						type="button"
-						onClick={() => (step === 4 ? void handleConfirm() : setStep((s) => NEXT_STEP[s]))}
+						onClick={() =>
+							step === 4 ? void handleConfirm() : setStep((s) => (s < 4 ? ((s + 1) as Step) : s))
+						}
 						disabled={!canNext || loading}
 						className="btn btn-primary flex-1"
 					>

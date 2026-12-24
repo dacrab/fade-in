@@ -5,8 +5,8 @@ import { useTranslation } from "react-i18next"
 import { DataTable, type TableFeatures } from "#/components/ui/DataTable"
 import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { PAGE_SIZE, parseUserRole, type UserRole } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import type { Doc } from "../../../convex/_generated/dataModel"
+import { api } from "#convex/_generated/api"
+import type { Doc } from "#convex/_generated/dataModel"
 
 export const Route = createFileRoute("/admin/users")({ component: AdminUsers })
 

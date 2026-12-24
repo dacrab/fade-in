@@ -40,15 +40,6 @@ const en = {
 		friday: "Friday",
 		saturday: "Saturday",
 		sunday: "Sunday",
-		short: {
-			monday: "Mo",
-			tuesday: "Tu",
-			wednesday: "We",
-			thursday: "Th",
-			friday: "Fr",
-			saturday: "Sa",
-			sunday: "Su",
-		},
 	},
 
 	nav: {
@@ -173,8 +164,6 @@ const en = {
 		copyLink: "Copy link",
 		linkCopied: "Link copied!",
 		linkCopyFailed: "Failed to copy link",
-		showQr: "Show QR code",
-		hideQr: "Hide QR code",
 	},
 
 	booking: {
@@ -223,8 +212,6 @@ const en = {
 		rescheduleTitle: "Reschedule appointment",
 		rescheduleConfirm: "Confirm reschedule",
 		rescheduled: "Appointment rescheduled!",
-		startTime: "Start time",
-		endTime: "End time",
 		paymentMethod: "Payment",
 		payOnline: "Pay online now",
 		payAtShop: "Pay at the shop",
@@ -289,6 +276,7 @@ const en = {
 		leaveReview: "Leave a review",
 		reviewPlaceholder: "Tell others about your experience…",
 		rebook: "Rebook",
+		manage: "Manage",
 		reviewAdded: "Review submitted!",
 		profileSaved: "Profile saved!",
 	},
@@ -496,6 +484,22 @@ const en = {
 		noAppointments: "No appointments for this date.",
 	},
 
+	timeOff: {
+		title: "Days off",
+		hint: "Block a whole day for the shop or a single barber. Existing bookings are not cancelled.",
+		dateLabel: "Date",
+		targetLabel: "Applies to",
+		wholeShop: "Whole shop",
+		reasonLabel: "Reason (optional)",
+		reasonPlaceholder: "Holiday, vacation…",
+		add: "Block date",
+		empty: "No blocked dates yet.",
+		added: "Date blocked.",
+		removed: "Blocked date removed.",
+		shopClosed: "Shop closed",
+		barber: "Barber",
+	},
+
 	resetPassword: {
 		title: "Reset Password",
 		subtitle: "Enter your email to receive reset instructions",
@@ -536,6 +540,7 @@ const en = {
 		barberFailed: "Failed to save barber.",
 		serviceFailed: "Failed to save service.",
 		shopFailed: "Failed to save.",
+		timeOffFailed: "Failed to update time off.",
 	},
 
 	form: {

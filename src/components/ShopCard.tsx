@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next"
 import { withToast } from "#/components/ui/Toast"
 import { useAuth } from "#/hooks/useAuth"
 import type { Barbershop } from "#/types"
-import { api } from "../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
 
 export default function ShopCard({ shop }: { shop: Barbershop }) {
 	const { t } = useTranslation()

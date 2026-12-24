@@ -9,8 +9,8 @@ import { withToast } from "#/components/ui/Toast"
 import { useBusinessOutlet } from "#/hooks/useBusinessOutlet"
 import { useFormatters } from "#/hooks/useFormatters"
 import { PAGE_SIZE } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import type { Id } from "../../../convex/_generated/dataModel"
+import { api } from "#convex/_generated/api"
+import type { Id } from "#convex/_generated/dataModel"
 
 export const Route = createFileRoute("/business/reviews")({ component: BusinessReviews })
 
@@ -48,8 +48,8 @@ function BusinessReviews() {
 	}
 
 	return (
-		<div className="px-8 py-8">
-			<div className="max-w-3xl mx-auto px-6 py-8">
+		<div className="px-5 py-8 md:px-8 md:py-10">
+			<div className="mx-auto max-w-3xl">
 				<div className="mb-5">
 					<h1 className="section-title">{t("business.reviews.title")}</h1>
 				</div>

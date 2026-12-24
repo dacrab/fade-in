@@ -40,15 +40,6 @@ const el = {
 		friday: "Παρασκευή",
 		saturday: "Σάββατο",
 		sunday: "Κυριακή",
-		short: {
-			monday: "Δε",
-			tuesday: "Τρ",
-			wednesday: "Τε",
-			thursday: "Πε",
-			friday: "Πα",
-			saturday: "Σα",
-			sunday: "Κυ",
-		},
 	},
 
 	nav: {
@@ -173,8 +164,6 @@ const el = {
 		copyLink: "Αντιγραφή συνδέσμου",
 		linkCopied: "Ο σύνδεσμος αντιγράφηκε!",
 		linkCopyFailed: "Αποτυχία αντιγραφής.",
-		showQr: "Εμφάνιση QR κώδικα",
-		hideQr: "Απόκρυψη QR κώδικα",
 	},
 
 	booking: {
@@ -223,8 +212,6 @@ const el = {
 		rescheduleTitle: "Αλλαγή ραντεβού",
 		rescheduleConfirm: "Επιβεβαίωση αλλαγής",
 		rescheduled: "Το ραντεβού άλλαξε!",
-		startTime: "Ώρα έναρξης",
-		endTime: "Ώρα λήξης",
 		paymentMethod: "Πληρωμή",
 		payOnline: "Πληρωμή online τώρα",
 		payAtShop: "Πληρωμή στο κατάστημα",
@@ -290,6 +277,7 @@ const el = {
 		leaveReview: "Γράψτε κριτική",
 		reviewPlaceholder: "Πείτε σε άλλους για την εμπειρία σας…",
 		rebook: "Επανακράτηση",
+		manage: "Διαχείριση",
 		reviewAdded: "Η κριτική υποβλήθηκε!",
 		profileSaved: "Το προφίλ αποθηκεύτηκε!",
 	},
@@ -498,6 +486,23 @@ const el = {
 		noAppointments: "Δεν υπάρχουν ραντεβού για αυτή την ημερομηνία.",
 	},
 
+	timeOff: {
+		title: "Ημέρες ρεπό",
+		hint:
+			"Κλείστε μια ολόκληρη μέρα για το κατάστημα ή για έναν κουρέα. Οι υπάρχουσες κρατήσεις δεν ακυρώνονται.",
+		dateLabel: "Ημερομηνία",
+		targetLabel: "Αφορά",
+		wholeShop: "Όλο το κατάστημα",
+		reasonLabel: "Αιτία (προαιρετικά)",
+		reasonPlaceholder: "Αργία, διακοπές…",
+		add: "Αποκλεισμός ημέρας",
+		empty: "Δεν υπάρχουν αποκλεισμένες ημέρες ακόμα.",
+		added: "Η ημέρα αποκλείστηκε.",
+		removed: "Η αποκλεισμένη ημέρα αφαιρέθηκε.",
+		shopClosed: "Κλειστό κατάστημα",
+		barber: "Κουρέας",
+	},
+
 	resetPassword: {
 		title: "Επαναφορά Κωδικού",
 		subtitle: "Εισάγετε το email σας για να λάβετε οδηγίες επαναφοράς",
@@ -538,6 +543,7 @@ const el = {
 		barberFailed: "Αποτυχία αποθήκευσης κουρέα.",
 		serviceFailed: "Αποτυχία αποθήκευσης υπηρεσίας.",
 		shopFailed: "Αποτυχία αποθήκευσης.",
+		timeOffFailed: "Αποτυχία ενημέρωσης ημερών ρεπό.",
 	},
 
 	form: {

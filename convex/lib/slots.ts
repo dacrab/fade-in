@@ -47,6 +47,13 @@ function toTime(minutes: number): string {
 	return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`
 }
 
+/** Default opening hours for a fresh shop, derived from the slot window. */
+export const DEFAULT_DAY_HOURS = {
+	open: toTime(DEFAULT_WINDOW.startMinute),
+	close: toTime(DEFAULT_WINDOW.endMinute),
+	closed: false,
+} as const
+
 export function addMinutes(time: string, minutes: number): string {
 	return toTime(timeToMinutes(time) + minutes)
 }

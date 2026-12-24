@@ -1,7 +1,6 @@
 import {
 	type ColumnDef,
 	columnFilteringFeature,
-	columnVisibilityFeature,
 	createFilteredRowModel,
 	createSortedRowModel,
 	flexRender,
@@ -19,7 +18,6 @@ import { SkeletonRows } from "./Skeleton"
 
 const features = tableFeatures({
 	columnFilteringFeature,
-	columnVisibilityFeature,
 	globalFilteringFeature,
 	rowSortingFeature,
 	filteredRowModel: createFilteredRowModel(),
@@ -126,7 +124,7 @@ export function DataTable<TData extends RowData & { _id: string }>({
 								key={row.id}
 								className="border-b border-(--border) last:border-0 transition-colors hover:bg-(--bg-input)/30"
 							>
-								{row.getVisibleCells().map((cell) => (
+								{row.getAllCells().map((cell) => (
 									<td key={cell.id} className="px-4 py-3 main-sm">
 										{flexRender(cell.column.columnDef.cell, cell.getContext())}
 									</td>

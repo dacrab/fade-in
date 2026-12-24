@@ -60,6 +60,16 @@ export default defineSchema({
 		.index("by_shop_active", ["barbershopId", "isActive"])
 		.index("by_user_active", ["userId", "isActive"]),
 
+	timeOff: defineTable({
+		barbershopId: v.id("barbershops"),
+		barberId: v.optional(v.id("barbers")),
+		date: v.string(),
+		reason: v.optional(v.string()),
+		createdAt: v.number(),
+	})
+		.index("by_shop_date", ["barbershopId", "date"])
+		.index("by_barber_date", ["barberId", "date"]),
+
 	services: defineTable({
 		barbershopId: v.id("barbershops"),
 		name: v.string(),

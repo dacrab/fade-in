@@ -1,9 +1,9 @@
 import "leaflet/dist/leaflet.css"
+import type { TFunction } from "i18next"
 import { MapPin } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import type { Barbershop } from "#/types"
-import { escapeHtml } from "../../convex/lib/escapeHtml"
 
 const leafletPromise = import("leaflet")
 
@@ -17,6 +17,72 @@ const hasCoords = (s: Barbershop): s is Barbershop & { lat: number; lng: number 
 
 const DEFAULT_CENTER: [number, number] = [37.9838, 23.7275]
 const DEFAULT_ZOOM = 12
+
+const MARKER_ICON_HTML =
+	'<div class="map-marker"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></div>'
+
+function buildPopup(
+	shop: Barbershop & { lat: number; lng: number },
+	bookLabel: string,
+	reviewsLabel: string,
+): HTMLElement {
+	const root = document.createElement("div")
+	root.className = "map-popup"
+
+	const name = document.createElement("div")
+	name.className = "map-popup-title"
+	name.textContent = shop.name
+
+	const address = document.createElement("div")
+	address.className = "map-popup-address"
+	address.textContent = `${shop.address}, ${shop.city}`
+
+	const rating = document.createElement("div")
+	rating.className = "map-popup-rating"
+	rating.textContent = `${shop.rating.toFixed(1)} / 5 (${reviewsLabel})`
+
+	const link = document.createElement("a")
+	link.className = "map-popup-link"
+	link.href = `/barbershops/${encodeURIComponent(shop.slug)}`
+	link.textContent = `${bookLabel} →`
+
+	root.append(name, address, rating, link)
+	return root
+}
+
+function syncMarkers(
+	L: typeof import("leaflet"),
+	map: L.Map,
+	shops: (Barbershop & { lat: number; lng: number })[],
+	markers: L.Marker[],
+	onShopClick: ((slug: string) => void) | undefined,
+	t: TFunction,
+) {
+	for (const marker of markers) marker.remove()
+	markers.length = 0
+	if (shops.length === 0) return
+
+	const icon = L.divIcon({
+		html: MARKER_ICON_HTML,
+		iconSize: [32, 32],
+		iconAnchor: [16, 32],
+		popupAnchor: [0, -36],
+	})
+	const bounds: [number, number][] = []
+
+	for (const shop of shops) {
+		const marker = L.marker([shop.lat, shop.lng], { icon })
+			.addTo(map)
+			.bindPopup(
+				buildPopup(shop, t("map.bookNowArrow"), t("map.reviewsCount", { count: shop.reviewCount })),
+			)
+		if (onShopClick) marker.on("click", () => onShopClick(shop.slug))
+		markers.push(marker)
+		bounds.push([shop.lat, shop.lng])
+	}
+
+	map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })
+}
 
 export default function MapView({ shops, onShopClick }: MapViewProps) {
 	const { t } = useTranslation()
@@ -57,43 +123,10 @@ export default function MapView({ shops, onShopClick }: MapViewProps) {
 
 	useEffect(() => {
 		if (!ready) return
-		// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: marker/popup construction is inherently verbose
 		void leafletPromise.then((L) => {
-			if (!mapRef.current) return
-
-			for (const m of markersRef.current) m.remove()
-			markersRef.current = []
-
-			if (shopsWithCoords.length === 0) return
-
-			const goldIcon = L.divIcon({
-				html:
-					'<div style="width:32px;height:32px;border-radius:50% 50% 50% 0;background:linear-gradient(135deg,var(--gold),var(--gold-dark));transform:rotate(-45deg);border:2px solid var(--bg);box-shadow:0 4px 12px rgba(200,75,49,0.4);display:flex;align-items:center;justify-content:center"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="transform:rotate(45deg)"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg></div>',
-				iconSize: [32, 32],
-				iconAnchor: [16, 32],
-				popupAnchor: [0, -36],
-			})
-
-			const bounds: [number, number][] = []
-
-			for (const shop of shopsWithCoords) {
-				const marker = L.marker([shop.lat, shop.lng], { icon: goldIcon })
-					.addTo(mapRef.current)
-					.bindPopup(
-						`<div style="font-family:'Inter',system-ui,sans-serif;min-width:160px;padding:4px;">
-						<div style="font-weight:700;font-size:14px;margin-bottom:4px;color:#1A1714;">${escapeHtml(shop.name)}</div>
-						<div style="font-size:12px;color:#6B6560;margin-bottom:6px;">${escapeHtml(shop.address)}, ${escapeHtml(shop.city)}</div>
-						<div style="font-size:12px;color:var(--gold);margin-bottom:8px;">${shop.rating.toFixed(1)} / 5 (${t("map.reviewsCount", { count: shop.reviewCount })})</div>
-						<a href="/barbershops/${escapeHtml(shop.slug)}" style="display:block;text-align:center;padding:6px 12px;background:linear-gradient(135deg,var(--gold),#A63D28);color:#fff;border-radius:8px;font-size:12px;font-weight:600;text-decoration:none;">${t("map.bookNowArrow")} →</a>
-					</div>`,
-					)
-
-				if (onShopClick) marker.on("click", () => onShopClick(shop.slug))
-				markersRef.current.push(marker)
-				bounds.push([shop.lat, shop.lng])
+			if (mapRef.current) {
+				syncMarkers(L, mapRef.current, shopsWithCoords, markersRef.current, onShopClick, t)
 			}
-
-			mapRef.current.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })
 		})
 	}, [ready, shopsWithCoords, onShopClick, t])
 

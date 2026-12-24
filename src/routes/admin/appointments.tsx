@@ -9,7 +9,7 @@ import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { AppointmentStatusBadge, PaymentStatusBadge } from "#/components/ui/StatusBadge"
 import { useFormatters } from "#/hooks/useFormatters"
 import { PAGE_SIZE } from "#/types"
-import { api } from "../../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
 
 type AppointmentRow = FunctionReturnType<typeof api.appointments.listAllWithDetails>["page"][number]
 

@@ -6,8 +6,8 @@ import { LoadMoreButton } from "#/components/ui/LoadMoreButton"
 import { SkeletonRows } from "#/components/ui/Skeleton"
 import { withToast } from "#/components/ui/Toast"
 import { type Barbershop, PAGE_SIZE } from "#/types"
-import { api } from "../../../convex/_generated/api"
-import type { Id } from "../../../convex/_generated/dataModel"
+import { api } from "#convex/_generated/api"
+import type { Id } from "#convex/_generated/dataModel"
 
 export const Route = createFileRoute("/admin/shops")({ component: AdminShops })
 

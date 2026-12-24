@@ -1,7 +1,211 @@
-import { createFileRoute, redirect } from "@tanstack/react-router"
+import { createFileRoute, Link } from "@tanstack/react-router"
+import { useMutation, useQuery } from "convex/react"
+import type { FunctionReturnType } from "convex/server"
+import { Calendar, CheckCircle, Clock, Heart, RefreshCw, Star, User, XCircle } from "lucide-react"
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { DashSkeleton, SkeletonRows } from "#/components/ui/Skeleton"
+import { StarRating } from "#/components/ui/StarRating"
+import { StatCard } from "#/components/ui/StatCard"
+import { StatusDot } from "#/components/ui/StatusBadge"
+import { withToast } from "#/components/ui/Toast"
+import { useAuth } from "#/hooks/useAuth"
+import { useFormatters } from "#/hooks/useFormatters"
+import { api } from "#convex/_generated/api"
 
-export const Route = createFileRoute("/dashboard/")({
-	beforeLoad: () => {
-		throw redirect({ to: "/dashboard/overview" })
-	},
-})
+export const Route = createFileRoute("/dashboard/")({ component: CustomerDashboard })
+
+type CustomerDashboardData = NonNullable<FunctionReturnType<typeof api.appointments.listByCustomer>>
+type CustomerRow = CustomerDashboardData["upcoming"][number]
+
+function CustomerDashboard() {
+	const { t } = useTranslation()
+	const { user } = useAuth()
+	const dashboard = useQuery(api.appointments.listByCustomer, user ? {} : "skip")
+
+	if (!user)
+		return (
+			<main className="page-main">
+				<DashSkeleton className="page-wrap max-w-3xl py-8" />
+			</main>
+		)
+
+	const upcoming = dashboard?.upcoming ?? []
+	const past = dashboard?.past ?? []
+	const counts = dashboard?.counts
+
+	return (
+		<main className="page-main">
+			<div className="page-wrap max-w-3xl py-8">
+				<div className="page-head">
+					<div>
+						<h1 className="page-title">{t("dashboard.title")}</h1>
+						<p className="muted-sm">{t("dashboard.welcome", { name: user.name })}</p>
+					</div>
+					<div className="flex gap-2">
+						<Link to="/dashboard/favorites" className="btn btn-secondary btn-sm">
+							<Heart size={13} /> {t("dashboard.favorites")}
+						</Link>
+						<Link to="/dashboard/profile" className="btn btn-secondary btn-sm">
+							<User size={13} /> {t("dashboard.profile")}
+						</Link>
+					</div>
+				</div>
+
+				<div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+					{(
+						[
+							{ label: t("dashboard.stats.total"), value: counts?.total ?? "—", icon: Calendar },
+							{ label: t("dashboard.stats.upcoming"), value: counts?.upcoming ?? "—", icon: Clock },
+							{
+								label: t("dashboard.stats.completed"),
+								value: counts?.completed ?? "—",
+								icon: CheckCircle,
+							},
+							{ label: t("dashboard.stats.cancelled"), value: counts?.cancelled ?? "—", icon: XCircle },
+						] as const
+					).map(({ label, value, icon }) => (
+						<StatCard key={label} icon={icon} value={value} label={label} />
+					))}
+				</div>
+
+				<section className="card p-5 mb-4">
+					<h2 className="card-title">{t("dashboard.upcomingTitle")}</h2>
+					{dashboard === undefined ? (
+						<SkeletonRows count={3} className="h-12" />
+					) : upcoming.length === 0 ? (
+						<div className="text-center py-6">
+							<p className="muted-sm mb-3">{t("dashboard.noUpcoming")}</p>
+							<Link to="/barbershops/listing" className="btn btn-primary btn-sm">
+								{t("common.bookNow")}
+							</Link>
+						</div>
+					) : (
+						<div className="divide-y divide-(--border)">
+							{upcoming.map((appt) => (
+								<AppointmentRow key={appt._id} appt={appt} showActions />
+							))}
+						</div>
+					)}
+				</section>
+
+				{past.length > 0 && (
+					<section className="card p-5">
+						<h2 className="card-title">{t("dashboard.pastTitle")}</h2>
+						<div className="divide-y divide-(--border)">
+							{past.map((appt) => (
+								<AppointmentRow key={appt._id} appt={appt} />
+							))}
+						</div>
+					</section>
+				)}
+			</div>
+		</main>
+	)
+}
+
+function AppointmentRow({ appt, showActions }: { appt: CustomerRow; showActions?: boolean }) {
+	const { t } = useTranslation()
+	const f = useFormatters()
+	const updateStatus = useMutation(api.appointments.updateStatus)
+	const createReview = useMutation(api.reviews.create)
+	const [showForm, setShowForm] = useState(false)
+	const [rating, setRating] = useState(5)
+	const [comment, setComment] = useState("")
+	const [submitting, setSubmitting] = useState(false)
+
+	const handleCancel = () =>
+		void withToast(
+			() => updateStatus({ id: appt._id, status: "cancelled" }),
+			t("status.cancelled"),
+			t("errors.updateStatusFailed"),
+		)
+
+	const handleSubmitReview = async () => {
+		if (comment.trim().length === 0) return
+		setSubmitting(true)
+		const { ok } = await withToast(
+			() => createReview({ appointmentId: appt._id, rating, comment: comment.trim() }),
+			t("dashboard.reviewAdded"),
+			t("errors.reviewFailed"),
+		)
+		setSubmitting(false)
+		if (ok) {
+			setShowForm(false)
+			setComment("")
+			setRating(5)
+		}
+	}
+
+	return (
+		<div>
+			<div className="flex items-center gap-3 py-3 group">
+				<span className="text-xs font-mono text-(--text-muted) w-11 shrink-0">{appt.startTime}</span>
+				<StatusDot status={appt.status} />
+				<div className="flex-1 min-w-0">
+					<span className="main-sm block truncate">{appt.shopName}</span>
+					<span className="subtle-xs">{f.formatDateShort(appt.date)}</span>
+				</div>
+				<span className="strong-sm tabular-nums">{f.formatPrice(appt.totalPrice)}</span>
+				{showActions && (appt.status === "pending" || appt.status === "confirmed") && (
+					<div className="flex items-center gap-2 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
+						<Link
+							to="/booking/$id"
+							params={{ id: appt._id }}
+							className="text-xs text-(--gold) hover:underline"
+						>
+							{t("dashboard.manage")}
+						</Link>
+						<button type="button" onClick={() => void handleCancel()} className="text-xs text-(--error)">
+							{t("common.cancel")}
+						</button>
+					</div>
+				)}
+				{appt.status === "completed" && appt.shopSlug && (
+					<Link
+						to="/barbershops/$slug"
+						params={{ slug: appt.shopSlug }}
+						className="text-xs text-(--gold) hover:underline opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-1"
+					>
+						<RefreshCw size={11} /> {t("dashboard.rebook")}
+					</Link>
+				)}
+				{appt.status === "completed" && !appt.hasReview && (
+					<button
+						type="button"
+						onClick={() => setShowForm(!showForm)}
+						className="text-xs text-(--gold) hover:underline opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity flex items-center gap-1"
+					>
+						<Star size={11} /> {t("dashboard.leaveReview")}
+					</button>
+				)}
+			</div>
+			{showForm && (
+				<div className="ml-14 mb-3 p-3 rounded-lg bg-(--bg-input) border border-(--border) space-y-2">
+					<StarRating rating={rating} onRate={setRating} />
+					<textarea
+						className="input resize-none"
+						rows={2}
+						placeholder={t("dashboard.reviewPlaceholder")}
+						aria-label={t("dashboard.reviewPlaceholder")}
+						value={comment}
+						onChange={(e) => setComment(e.target.value)}
+					/>
+					<div className="flex justify-end gap-2">
+						<button type="button" onClick={() => setShowForm(false)} className="muted-xs px-3 py-1.5">
+							{t("common.cancel")}
+						</button>
+						<button
+							type="button"
+							onClick={() => void handleSubmitReview()}
+							disabled={submitting || comment.trim().length === 0}
+							className="btn btn-primary btn-sm"
+						>
+							{t("common.save")}
+						</button>
+					</div>
+				</div>
+			)}
+		</div>
+	)
+}

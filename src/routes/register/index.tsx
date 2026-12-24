@@ -8,33 +8,19 @@ import { z } from "zod"
 import AuthShell from "#/components/AuthShell"
 import PasswordInput from "#/components/ui/PasswordInput"
 import { showToast } from "#/components/ui/Toast"
+import { passwordStrength, type StrengthKey, validateNewPassword } from "#/lib/password"
 import type { UserRole } from "#/types"
-import { api } from "../../../convex/_generated/api"
+import { api } from "#convex/_generated/api"
 
 const searchSchema = z.object({
 	role: z.enum(["customer", "owner"]).optional(),
 })
-
-type StrengthKey = "weak" | "fair" | "good" | "strong"
 
 const STRENGTH_STYLE: Record<StrengthKey, { bar: string; text: string }> = {
 	weak: { bar: "bg-(--strength-weak)", text: "text-(--strength-weak)" },
 	fair: { bar: "bg-(--strength-fair)", text: "text-(--strength-fair)" },
 	good: { bar: "bg-(--strength-good)", text: "text-(--strength-good)" },
 	strong: { bar: "bg-(--strength-strong)", text: "text-(--strength-strong)" },
-}
-
-const getStrength = (pw: string): { score: number; key: StrengthKey } => {
-	if (!pw) return { score: 0, key: "weak" }
-	let s = 0
-	if (pw.length >= 8) s++
-	if (/[A-Z]/.test(pw) && /[a-z]/.test(pw)) s++
-	if (/\d/.test(pw)) s++
-	if (/[^A-Za-z0-9]/.test(pw)) s++
-	if (s <= 1) return { score: 1, key: "weak" }
-	if (s === 2) return { score: 2, key: "fair" }
-	if (s === 3) return { score: 3, key: "good" }
-	return { score: 4, key: "strong" }
 }
 
 export const Route = createFileRoute("/register/")({
@@ -55,17 +41,14 @@ function RegisterPage() {
 	const router = useRouter()
 	const ensureCurrentUser = useMutation(api.users.ensureCurrentUser)
 
-	const strength = getStrength(password)
+	const strength = passwordStrength(password)
 
 	// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: sequential validation steps
 	const handleSubmit = async (e: FormEvent) => {
 		e.preventDefault()
-		if (password.length < 8) {
-			showToast(t("errors.passwordLength"), "error")
-			return
-		}
-		if (password !== confirmPassword) {
-			showToast(t("errors.passwordMismatch"), "error")
+		const validationError = validateNewPassword(password, confirmPassword)
+		if (validationError) {
+			showToast(t(validationError), "error")
 			return
 		}
 		if (!signUp) return
@@ -91,7 +74,7 @@ function RegisterPage() {
 					}
 				}
 				showToast(t("auth.accountCreated"), "success")
-				void router.navigate({ to: role === "owner" ? "/business/overview" : "/dashboard/overview" })
+				void router.navigate({ to: role === "owner" ? "/business" : "/dashboard" })
 			} else {
 				showToast(t("errors.registrationFailed"), "error")
 			}
