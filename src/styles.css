@@ -558,7 +558,6 @@ h1, h2, h3 { text-wrap: balance; }
 .main-sm { font-size: 0.875rem; line-height: 1.25rem; color: var(--text); }
 .muted-sm { font-size: 0.875rem; line-height: 1.4rem; color: var(--text-muted); }
 .muted-xs { font-size: 0.75rem; line-height: 1rem; color: var(--text-muted); }
-.muted-tiny { font-size: 11px; color: var(--text-muted); }
 .subtle-sm { font-size: 0.875rem; line-height: 1.25rem; color: var(--text-subtle); }
 .subtle-xs { font-size: 0.75rem; line-height: 1rem; color: var(--text-subtle); }
 .strong-sm { font-size: 0.875rem; line-height: 1.25rem; font-weight: 600; color: var(--text); }

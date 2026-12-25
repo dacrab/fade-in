@@ -1,18 +1,17 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
-import { useMutation, useQuery } from "convex/react"
+import { useQuery } from "convex/react"
 import type { FunctionReturnType } from "convex/server"
-import { Calendar, Check, DollarSign, RefreshCw, Scissors, X } from "lucide-react"
+import { Calendar, DollarSign, RefreshCw, Scissors } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AppointmentActions } from "#/components/AppointmentActions"
 import { TimeOffSection } from "#/components/TimeOffSection"
 import { AuthGuardSkeleton, SkeletonRows } from "#/components/ui/Skeleton"
 import { StatCard } from "#/components/ui/StatCard"
 import { StatusDot } from "#/components/ui/StatusBadge"
-import { withToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
 import { useRequireRole } from "#/hooks/useRequireRole"
 import { todayIso } from "#/lib/format"
-import type { AppointmentStatus } from "#/types"
 import { api } from "#convex/_generated/api"
 
 export const Route = createFileRoute("/barber/")({ component: BarberDashboard })
@@ -116,15 +115,7 @@ function BarberDashboard() {
 function AppointmentRow({ appt }: { appt: BarberRow }) {
 	const { t } = useTranslation()
 	const f = useFormatters()
-	const updateStatus = useMutation(api.appointments.updateStatus)
 	const isUpcoming = appt.status === "pending" || appt.status === "confirmed"
-
-	const handleStatus = (status: AppointmentStatus) =>
-		withToast(
-			() => updateStatus({ id: appt._id, status }),
-			t(`status.${status}`),
-			t("errors.updateStatusFailed"),
-		)
 
 	return (
 		<div className="flex items-center gap-3 py-3 group">
@@ -138,37 +129,7 @@ function AppointmentRow({ appt }: { appt: BarberRow }) {
 			</div>
 			<span className="strong-sm tabular-nums">{f.formatPrice(appt.totalPrice)}</span>
 			<div className="flex items-center gap-1.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity">
-				{appt.status === "pending" && (
-					<>
-						<button
-							type="button"
-							onClick={() => void handleStatus("confirmed")}
-							className="p-1.5 rounded-md bg-(--success)/10 text-(--success) hover:bg-(--success)/20 transition-colors"
-							title={t("business.appointments.confirm")}
-							aria-label={t("business.appointments.confirm")}
-						>
-							<Check size={13} />
-						</button>
-						<button
-							type="button"
-							onClick={() => void handleStatus("cancelled")}
-							className="p-1.5 rounded-md bg-(--error)/10 text-(--error) hover:bg-(--error)/20 transition-colors"
-							title={t("business.appointments.cancel")}
-							aria-label={t("business.appointments.cancel")}
-						>
-							<X size={13} />
-						</button>
-					</>
-				)}
-				{appt.status === "confirmed" && (
-					<button
-						type="button"
-						onClick={() => void handleStatus("completed")}
-						className="px-2.5 py-1 rounded-md text-[11px] font-medium border border-(--border) text-(--text-muted) hover:border-(--gold) hover:text-(--gold) transition-colors"
-					>
-						{t("business.appointments.complete")}
-					</button>
-				)}
+				<AppointmentActions id={appt._id} status={appt.status} />
 				{isUpcoming && (
 					<Link
 						to="/booking/$id"

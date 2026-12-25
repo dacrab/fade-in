@@ -78,25 +78,34 @@ async function scheduleBookingEmail(ctx: MutationCtx, args: BookingEmailArgs) {
 	await ctx.scheduler.runAfter(0, internal.appointmentEmails.sendBookingEmail, definedPatch(args))
 }
 
+/** Shared email payload fields plus the docs they were read from. */
+async function appointmentEmailContext(ctx: MutationCtx, appt: Doc<"appointments">) {
+	const [customer, shop, barber] = await Promise.all([
+		ctx.db.get(appt.customerId),
+		ctx.db.get(appt.barbershopId),
+		ctx.db.get(appt.barberId),
+	])
+	return {
+		customer,
+		shop,
+		base: {
+			shopName: shop?.name,
+			barberName: barber?.name,
+			date: appt.date,
+			startTime: appt.startTime,
+			endTime: appt.endTime,
+			totalPrice: appt.totalPrice,
+		},
+	}
+}
+
 async function notifyStatusChange(
 	ctx: MutationCtx,
 	appt: Doc<"appointments">,
 	status: Doc<"appointments">["status"],
 	byCustomer: boolean,
 ) {
-	const [customer, shop, barber] = await Promise.all([
-		ctx.db.get(appt.customerId),
-		ctx.db.get(appt.barbershopId),
-		ctx.db.get(appt.barberId),
-	])
-	const base = {
-		shopName: shop?.name,
-		barberName: barber?.name,
-		date: appt.date,
-		startTime: appt.startTime,
-		endTime: appt.endTime,
-		totalPrice: appt.totalPrice,
-	}
+	const { customer, shop, base } = await appointmentEmailContext(ctx, appt)
 	if (status === "confirmed" && customer?.email) {
 		await scheduleBookingEmail(ctx, {
 			...base,
@@ -450,22 +459,13 @@ export const confirmFromCheckout = internalMutation({
 		if (appt.status !== "pending") return // already confirmed
 		await ctx.db.patch(appt._id, { status: "confirmed", paymentStatus: "paid" })
 
-		const [customer, shop, barber] = await Promise.all([
-			ctx.db.get(appt.customerId),
-			ctx.db.get(appt.barbershopId),
-			ctx.db.get(appt.barberId),
-		])
+		const { customer, base } = await appointmentEmailContext(ctx, appt)
 		if (customer?.email) {
 			await scheduleBookingEmail(ctx, {
+				...base,
 				kind: "confirmation",
 				to: customer.email,
 				customerName: customer.name,
-				shopName: shop?.name,
-				barberName: barber?.name,
-				date: appt.date,
-				startTime: appt.startTime,
-				endTime: appt.endTime,
-				totalPrice: appt.totalPrice,
 			})
 		}
 	},

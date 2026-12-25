@@ -81,7 +81,8 @@ function syncMarkers(
 		bounds.push([shop.lat, shop.lng])
 	}
 
-	map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14 })
+	// No animation: an in-flight fit can throw if the map unmounts mid-flight.
+	map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false })
 }
 
 export default function MapView({ shops, onShopClick }: MapViewProps) {
