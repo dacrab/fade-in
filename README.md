@@ -28,6 +28,15 @@ bun dev
 
 Then open [localhost:3000](http://localhost:3000). If you'd rather not use Doppler, copy `.env.example` to `.env` and start Vite with `bunx vite dev`.
 
+## Browser tests
+
+The Playwright suite in `e2e/` starts the dev server itself and covers the public flows plus the signed-out guards.
+
+```bash
+bunx playwright install chromium
+bun run test:e2e
+```
+
 ## Odds and ends
 
 - Booking times follow each shop's opening hours and blocked days off, and are checked again on the server.

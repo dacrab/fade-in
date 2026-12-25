@@ -16,6 +16,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "route-gen": "tsr generate",
     "knip": "knip",
@@ -47,6 +48,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",
+    "@playwright/test": "1.66.1",
     "@sentry/vite-plugin": "11.27.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/devtools-vite": "0.8.7",
