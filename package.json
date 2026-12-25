@@ -12,7 +12,7 @@
   },
   "scripts": {
     "dev": "doppler run -- vite dev",
-    "build": "doppler run -- vite build",
+    "build": "if [ -n \"$VERCEL\" ]; then vite build; else doppler run -- vite build; fi",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
