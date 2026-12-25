@@ -81,7 +81,6 @@ function syncMarkers(
 		bounds.push([shop.lat, shop.lng])
 	}
 
-	// No animation: an in-flight fit can throw if the map unmounts mid-flight.
 	map.fitBounds(bounds, { padding: [40, 40], maxZoom: 14, animate: false })
 }
 
@@ -106,6 +105,9 @@ export default function MapView({ shops, onShopClick }: MapViewProps) {
 				zoom: DEFAULT_ZOOM,
 				zoomControl: true,
 				scrollWheelZoom: false,
+				// Zoom transitions schedule a timeout that crashes if the map is
+				// unmounted mid-transition (leaflet's _onZoomTransitionEnd).
+				zoomAnimation: false,
 			})
 			L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 				attribution: "© OpenStreetMap contributors",

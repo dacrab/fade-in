@@ -19,7 +19,7 @@ import { lazy, Suspense, useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { Skeleton } from "#/components/ui/Skeleton"
 import { StarRating } from "#/components/ui/StarRating"
-import { withToast } from "#/components/ui/Toast"
+import { showToast } from "#/components/ui/Toast"
 import { useFormatters } from "#/hooks/useFormatters"
 import { clientEnv } from "#/lib/env"
 import { todayIso } from "#/lib/format"
@@ -127,12 +127,14 @@ function ShopProfileContent({
 		setBookingUrl(`${window.location.origin}/barbershops/${slug}`)
 	}, [slug])
 
-	const handleCopyLink = () =>
-		withToast(
-			() => navigator.clipboard.writeText(bookingUrl),
-			t("shop.linkCopied"),
-			t("shop.linkCopyFailed"),
-		)
+	const handleCopyLink = async () => {
+		try {
+			await navigator.clipboard.writeText(bookingUrl)
+			showToast(t("shop.linkCopied"), "success")
+		} catch {
+			showToast(t("shop.linkCopyFailed"), "error")
+		}
+	}
 	const services = usePreloadedQuery(preloadedServices)
 	const barbers = usePreloadedQuery(preloadedBarbers)
 	const reviews = usePreloadedQuery(preloadedReviews).page
