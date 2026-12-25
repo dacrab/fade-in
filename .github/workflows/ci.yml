@@ -42,4 +42,5 @@ jobs:
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork != true
         run: bun run build
         env:
-          DOPPLER_TOKEN: ${{ secrets.DOPPLER_TOKEN }}
+          DOPPLER_CONFIG: ${{ github.ref == 'refs/heads/master' && 'prd_app' || 'dev_app' }}
+          DOPPLER_TOKEN: ${{ github.ref == 'refs/heads/master' && secrets.DOPPLER_TOKEN_PRD || secrets.DOPPLER_TOKEN_DEV }}

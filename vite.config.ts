@@ -17,7 +17,11 @@ const serverSourcemaps: Plugin = {
 	},
 }
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, mode }) => ({
+	define: {
+		// Vite's MODE is always "production" for preview builds too; Vercel sets VERCEL_ENV.
+		__SENTRY_ENVIRONMENT__: JSON.stringify(process.env["VERCEL_ENV"] || mode),
+	},
 	resolve: {
 		tsconfigPaths: true,
 	},
